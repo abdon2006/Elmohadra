@@ -1,12 +1,21 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/errors/app_error_mapper.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
+import 'package:elmohadra/core/theme/app_typography.dart';
+import 'package:elmohadra/core/widgets/app_animated_entry.dart';
 import 'package:elmohadra/core/widgets/app_divider.dart';
+import 'package:elmohadra/core/widgets/app_loading_indicator.dart';
 import 'package:elmohadra/core/widgets/app_page_header.dart';
+import 'package:elmohadra/core/widgets/app_state_message.dart';
 import 'package:elmohadra/features/files/presentation/bloc/file_bloc.dart';
 import 'package:elmohadra/features/files/presentation/bloc/file_event.dart';
 import 'package:elmohadra/features/files/presentation/bloc/file_states.dart';
+import 'package:elmohadra/features/files/presentation/widgets/boss_card.dart';
+import 'package:elmohadra/features/files/presentation/widgets/file_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 class FilesScreen extends StatefulWidget {
   final String chapterId;
@@ -18,72 +27,131 @@ class FilesScreen extends StatefulWidget {
 }
 
 class _FilesScreenState extends State<FilesScreen> {
-  @override
-  void initState() {
-    super.initState();
+  void _load() {
     context.read<FileBloc>().add(GetFilesEvent(chapterId: widget.chapterId));
   }
 
-  String chapterTitle = '';
-  String subjectTitle = '';
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _title(FileStates state) =>
+      state is GetFilesSuccess ? state.chapterDetailsEntity.title : '';
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: EdgeInsetsGeometry.symmetric(horizontal: AppSpacing.md.w),
-          child: Column(
-            children: [
-              // Text(chapterTitle, style: AppTypography.screenTitle(context)),
-              // Text(subjectTitle, style: AppTypography.screenTitle(context)),
-              AppPageHeader(title: chapterTitle),
-              SizedBox(height: AppSpacing.sm.h),
-              appDivider(isDark: isDark),
-              SizedBox(height: AppSpacing.sm.h),
-              Expanded(
-                child: BlocConsumer<FileBloc, FileStates>(
-                  builder: (_, state) {
-                    if (state is FileError) {
-                      // TODO
-                    }
-                    if (state is FileLoading) {
-                      // TODO
-                    }
-
-                    if (state is GetFilesSuccess) {
-                      if (state.chapterDetailsEntity.files.isEmpty) {
-                        // TODO
-                      }
-
-                      return ListView.separated(
-                        itemBuilder: (_, i) {
-                          final item = state.chapterDetailsEntity.files[i];
-                          return Text(item.title);
-                        },
-                        separatorBuilder: (_, _) =>
-                            SizedBox(height: AppSpacing.sm.h),
-                        itemCount: state.chapterDetailsEntity.files.length,
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                  listener: (_, state) {
-                    if (state is GetFilesSuccess) {
-                      setState(() {
-                        subjectTitle = state.chapterDetailsEntity.subjectTitle;
-                        chapterTitle = state.chapterDetailsEntity.title;
-                      });
-                    }
-                  },
-                ),
-              ),
-            ],
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
+          child: BlocBuilder<FileBloc, FileStates>(
+            builder: (context, state) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppPageHeader(title: _title(state)),
+                  SizedBox(height: AppSpacing.sm.h),
+                  appDivider(isDark: isDark),
+                  SizedBox(height: AppSpacing.sm.h),
+                  Expanded(child: _body(context, state)),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
+  }
+
+  Widget _body(BuildContext context, FileStates state) {
+    if (state is FileLoading) {
+      return const Center(child: AppLoadingIndicator());
+    }
+
+    if (state is FileError) {
+      return AppStateMessage(
+        icon: HugeIcons.strokeRoundedRssError,
+        title: AppErrorTitleMapper.toKey(state.failure).tr(),
+        subtitle: AppErrorDescMapper.toKey(state.failure)?.tr(),
+        actionTitle: 'retry'.tr(),
+        onAction: _load,
+      );
+    }
+
+    if (state is GetFilesSuccess) {
+      if (state.chapterDetailsEntity.files.isEmpty) {
+        return AppStateMessage(
+          icon: HugeIcons.strokeRoundedFileEmpty02,
+          title: 'content.files.empty'.tr(),
+        );
+      }
+
+      final details = state.chapterDetailsEntity;
+      final files = details.files;
+      final isUnlocked = details.isBossUnlocked;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                details.subjectTitle,
+                style: AppTypography.sectionTitle(context),
+              ),
+              Spacer(),
+              Text(
+                files.length == 1
+                    ? 'content.files.count_one'.tr()
+                    : 'content.files.count_other'.tr(
+                        namedArgs: {'count': '${files.length}'},
+                      ),
+                style: AppTypography.cardTitle(context),
+              ),
+            ],
+          ),
+          SizedBox(height: AppSpacing.sm.h),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.only(bottom: 120.h),
+              itemCount: files.length + 1,
+              itemBuilder: (context, i) {
+                if (i == files.length) {
+                  return AppAnimatedEntry(
+                    delay: Duration(milliseconds: 100 + (i * 60)),
+                    child: BossCard(
+                      title: details.title,
+                      winConditionPercentage: details.winConditionPercentage,
+                      isUnlocked: isUnlocked,
+                      filesCount: files.length,
+                      completedCount: details.completedCount,
+                      onTap: () {},
+                    ),
+                  );
+                }
+
+                final file = files[i];
+                return AppAnimatedEntry(
+                  delay: Duration(milliseconds: 100 + (i * 60)),
+                  child: FileCard(
+                    file: file,
+                    index: i + 1,
+                    // TODO(you): open the battle of this file.
+                    onTap: () {},
+                  ),
+                );
+              },
+              separatorBuilder: (_, _) => SizedBox(height: AppSpacing.sm.h),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
