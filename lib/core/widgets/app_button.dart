@@ -102,7 +102,13 @@ class _AppButtonState extends State<AppButton> {
                     HugeIcon(
                       icon: widget.icon!,
                       size: 18.sp,
-                      color: isPrimary ? AppColors.onAccent : AppColors.accent,
+                      color: isDisabled
+                          ? isDark
+                                ? AppColors.darkTextMuted
+                                : AppColors.lightTextMuted
+                          : isPrimary
+                          ? AppColors.onAccent
+                          : AppColors.accent,
                     ),
                   ],
                 ],
