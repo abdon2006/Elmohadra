@@ -7,14 +7,23 @@ import 'package:injectable/injectable.dart';
 @lazySingleton
 class FileBloc extends Bloc<FileEvent, FileStates> {
   final GetChapterDetailsUsecase getChapterDetailsUsecase;
+  String? _loadedFor;
 
   FileBloc({required this.getChapterDetailsUsecase}) : super(FileInitial()) {
     on<GetFilesEvent>((event, emit) async {
-      emit(FileLoading());
+      final isRefresh =
+          state is GetFilesSuccess && _loadedFor == event.chapterId;
+      if (!isRefresh) emit(FileLoading());
+
       final res = await getChapterDetailsUsecase(event.chapterId);
       res.fold(
-        (f) => emit(FileError(failure: f)),
-        (r) => emit(GetFilesSuccess(chapterDetailsEntity: r)),
+        (f) {
+          if (!isRefresh) emit(FileError(failure: f));
+        },
+        (r) {
+          _loadedFor = event.chapterId;
+          emit(GetFilesSuccess(chapterDetailsEntity: r));
+        },
       );
     });
   }

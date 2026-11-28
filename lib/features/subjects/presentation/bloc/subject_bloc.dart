@@ -7,15 +7,23 @@ import 'package:injectable/injectable.dart';
 @injectable
 class SubjectBloc extends Bloc<SubjectEvents, SubjectStates> {
   final GetSubjectsUsecase getSubjectsUsecase;
+  int? _loadedFor;
 
   SubjectBloc({required this.getSubjectsUsecase}) : super(SubjectInitial()) {
     on<GetSubjectsEvent>((event, emit) async {
-      emit(SubjectLoading());
+      final isRefresh =
+          state is SubjectsLoaded && _loadedFor == event.params.year;
+      if (!isRefresh) emit(SubjectLoading());
 
       final res = await getSubjectsUsecase(event.params);
       res.fold(
-        (l) => emit(SubjectError(failure: l)),
-        (r) => emit(SubjectsLoaded(subjects: r)),
+        (l) {
+          if (!isRefresh) emit(SubjectError(failure: l));
+        },
+        (r) {
+          _loadedFor = event.params.year;
+          emit(SubjectsLoaded(subjects: r));
+        },
       );
     });
   }

@@ -7,14 +7,23 @@ import 'package:injectable/injectable.dart';
 @lazySingleton
 class ChapterBloc extends Bloc<ChapterEvent, ChapterStates> {
   final GetChaptersUsecase getChaptersUsecase;
+  String? _loadedFor;
 
   ChapterBloc({required this.getChaptersUsecase}) : super(ChapterInitial()) {
     on<GetChaptersEvent>((event, emit) async {
-      emit(ChapterLoading());
+      final isRefresh =
+          state is GetChaptersSuccess && _loadedFor == event.subjectId;
+      if (!isRefresh) emit(ChapterLoading());
+
       final res = await getChaptersUsecase(event.subjectId);
       res.fold(
-        (f) => emit(ChapterError(failure: f)),
-        (r) => emit(GetChaptersSuccess(chapters: r)),
+        (f) {
+          if (!isRefresh) emit(ChapterError(failure: f));
+        },
+        (r) {
+          _loadedFor = event.subjectId;
+          emit(GetChaptersSuccess(chapters: r));
+        },
       );
     });
   }
