@@ -205,15 +205,22 @@ lib/
 
 ## 9. الحالة الحالية — Progress (حدّثها مع كل مرحلة)
 
-> آخر تحديث: أول بداية شغل.
+> آخر تحديث: بعد قفل شاشات المواد / الشابترز / الملفات + نقل نصوصها للترجمة.
 
-- [x] **Phase 0** — إعداد مشروع Flutter كامل (Router + DI + Supabase client + easy_localization + ScreenUtil + Theme + LocaleCubit + Bottom Nav/FAB + Failures base)
-- [x] **Phase 2 (جزئي)** — Auth Domain Layer خلص (entities, repository interface, usecases: signin/signup email+google, signout)
-- [ ] **Phase 1** — Backend (Supabase tables/SQL، endpoints، Postman) — **لسه ما اتعملش**
-- [ ] **Phase 2 (متبقي)** — Auth Data/Repository Impl + Presentation (BLoC + شاشات Login/Signup) + شاشة المواد والشابترز
-- [ ] Phase 3 → 7 — ما بدأوش
+- [x] **Phase 0** — مشروع Flutter كامل: Router + DI (get_it/injectable) + Supabase client + easy_localization + ScreenUtil + Theme + LocaleCubit + Bottom Nav/FAB + Failures.
+- [x] **Phase 1 (Database)** — 13 migration (`0001` → `0013`): schema + grants + RLS + indexes + `sort_order` + `user_file_progress` + `bosses.kind` + seed. **ناقص:** Postman Collection.
+- [x] **Phase 2** — Auth كامل (إيميل + Google + Reset/New password)، Splash/Router + MainShell (BottomNav + FAB)، Profile مبدئي، Characters.
+- [🟡] **Phase 3 — Core Loop** — الشاشات: المواد → الشابترز → الملفات (Loading/Error/Empty + retry + refresh بعد الرجوع + l10n). **ناقص:** شاشة الأسئلة، تسجيل المحاولة، XP على السيرفر، شاشة النتيجة.
+- [ ] **Phase 4 → 7** — ما بدأوش.
 
-**⚠️ نقطة التوقف الحالية:** في نص Phase 2 — الـ Auth domain خلص، محتاج: repository implementation + auth presentation layer + subjects/chapters screens، وبعدها تراجع Phase 1 (Database على Supabase) حسب ترتيب الـ Roadmap.
+**⚠️ نقطة التوقف الحالية:** نهاية "عرض المحتوى" — الخطوة الجاية **Questions** (domain → data → presentation).
+
+**مؤجل/معلّق:**
+- راوت البوس (كارت "المعركة الأخيرة") — TODO لحد ما flow البوس يتبني.
+- Realtime لتحديث التقدم — مؤجل لـ Phase 6.
+- Postman Collection — لسه ما اتعملتش.
+- شكل الشاشات النهائي → `docs/ui_notes.md`.
+- رسائل الخطأ موحّدة على `AppErrorTitleMapper` / `AppErrorDescMapper` في الشاشات التلاتة.
 
 ---
 
@@ -225,3 +232,9 @@ lib/
 4. مفيش features جديدة قبل ما الـ Phase الحالية تخلص اختبارها.
 5. المحتوى الرسمي (Official Files/Boss Fights) يتبني يدوياً كـ admin — الطالب ما عندوش صلاحية فيه.
 6. المتجر Cosmetics فقط — لا تبيع قوة أو ميزة gameplay.
+
+### تقسيم الشغل مع المساعد (مهم)
+
+- **UI خالص** — widgets، شكل، ألوان، مقاسات، أنيميشن بصري → المساعد يكتبه **جاهز** للنسخ، من غير شرح طويل.
+- **لوجيك** — bloc، استعلام، نافيجيشن، شروط، داتا، قواعد فتح/قفل → المستخدم يكتبه بنفسه، والمساعد يوجّه ويراجع بس.
+- أي ملف في `lib/` (غير الودجتس الجاهزة) ما يتكتبش غير بإذن صريح.
