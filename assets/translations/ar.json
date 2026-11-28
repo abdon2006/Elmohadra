@@ -19,9 +19,52 @@
   "save_password": "احفظ الباسورد",
   "subjects_title": "المواد",
   "subjects_empty": "مفيش مواد لسنتك لسه",
-  "subjects_error": "مش قادرين نجيب المواد",
-  "subjects_retry": "حاول تاني",
   "chapters_count": "{} شابترز",
+  "content": {
+    "search": {
+      "hint": "اسم المادة",
+      "label": "ابحث عن موادك",
+      "no_results": "مفيش مواد بالاسم ده"
+    },
+    "year": {
+      "1": "السنة الاولي",
+      "2": "السنة التانية",
+      "3": "السنة التالتة",
+      "4": "السنة الرابعة"
+    },
+    "subjects": {
+      "count_one": "مادة واحدة",
+      "count_other": "{count} مواد",
+      "progress": "{completed}/{total} معركة",
+      "chapters_one": "شابتر واحد",
+      "chapters_other": "{count} شابتر",
+      "start_first": "ابدا اول معركة",
+      "continue": "كمل مراجعتك"
+    },
+    "chapters": {
+      "section": "اختار الشابتر و ابدا معركتك",
+      "empty": "المادة دي لسه مفيهاش شابترز",
+      "label": "شابتر {number}",
+      "final": "المعركة الأخيرة",
+      "battles": "{completed} / {total} معارك"
+    },
+    "files": {
+      "empty": "لسه مفيش ملفات للشابتر ده",
+      "count_one": "معركة واحدة",
+      "count_other": "{count} معارك",
+      "label": "معركة {number}",
+      "done": "خلصتها",
+      "not_started": "لسه مابدأتهاش"
+    },
+    "boss": {
+      "badge": "وحش الشابتر",
+      "start": "ابدأ المعركة",
+      "locked": "مقفول",
+      "win_condition": "لازم {percent}% من الأسئلة عشان تكسب",
+      "remaining_one": "فاضل معركة واحدة عشان يفتح",
+      "remaining_many": "فاضل {count} معارك عشان يفتح"
+    }
+  },
   "bottom_nav": {
     "home": "الرئيسية",
     "subjects": "المواد",

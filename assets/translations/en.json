@@ -19,9 +19,52 @@
   "save_password": "Save Password",
   "subjects_title": "Subjects",
   "subjects_empty": "No subjects for your year yet",
-  "subjects_error": "Could not load subjects",
-  "subjects_retry": "Try again",
   "chapters_count": "{} chapters",
+  "content": {
+    "search": {
+      "hint": "Subject name",
+      "label": "Search your subjects",
+      "no_results": "No subjects match that name"
+    },
+    "year": {
+      "1": "First year",
+      "2": "Second year",
+      "3": "Third year",
+      "4": "Fourth year"
+    },
+    "subjects": {
+      "count_one": "1 subject",
+      "count_other": "{count} subjects",
+      "progress": "{completed}/{total} battles",
+      "chapters_one": "1 chapter",
+      "chapters_other": "{count} chapters",
+      "start_first": "Start your first battle",
+      "continue": "Continue your review"
+    },
+    "chapters": {
+      "section": "Pick a chapter and start your battle",
+      "empty": "This subject has no chapters yet",
+      "label": "Chapter {number}",
+      "final": "Final battle",
+      "battles": "{completed} / {total} battles"
+    },
+    "files": {
+      "empty": "No files for this chapter yet",
+      "count_one": "1 battle",
+      "count_other": "{count} battles",
+      "label": "Battle {number}",
+      "done": "Finished",
+      "not_started": "Not started"
+    },
+    "boss": {
+      "badge": "Chapter boss",
+      "start": "Start the battle",
+      "locked": "Locked",
+      "win_condition": "Score {percent}% to win",
+      "remaining_one": "One battle left to unlock",
+      "remaining_many": "{count} battles left to unlock"
+    }
+  },
   "bottom_nav": {
     "home": "Home",
     "subjects": "Subjects",
