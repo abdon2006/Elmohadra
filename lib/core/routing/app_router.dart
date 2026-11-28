@@ -57,10 +57,14 @@ GoRouter appRouter(AuthNotifier authNotifier) {
                 name: AppRoutes.chapters,
                 pageBuilder: (context, state) {
                   final subjectId = state.pathParameters['subjectId'];
+                  final subjectTitle = state.extra as String?;
                   return buildPageTransition(
                     context: context,
                     state: state,
-                    child: ChaptersScreen(subjectId: subjectId ?? ''),
+                    child: ChaptersScreen(
+                      subjectId: subjectId ?? '',
+                      subjectTitle: subjectTitle,
+                    ),
                   );
                 },
                 routes: [

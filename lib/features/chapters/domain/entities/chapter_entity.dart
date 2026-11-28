@@ -22,8 +22,6 @@ class ChapterEntity extends Equatable {
     return completedFiles / filesCount;
   }
 
-  int get stagesCount => filesCount + 1;
-
   @override
   List<Object?> get props => [
     id,

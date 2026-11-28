@@ -21,7 +21,7 @@ class ChapterDatasourceImpl extends ChapterDatasource {
         .order('sort_order')
         .order('sort_order', referencedTable: 'files');
 
-    // tear off
+    // to make the final chapter always at the end of the list
     final chapters = res.map(ChapterModel.fromJson).toList();
     return [
       ...chapters.where((chapter) => !chapter.isFinal),
