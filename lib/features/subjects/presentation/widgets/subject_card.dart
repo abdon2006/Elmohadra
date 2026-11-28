@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
@@ -77,12 +78,23 @@ class SubjectCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            '${subject.completedFiles}/${subject.filesCount} معركة ',
+                            'content.subjects.progress'.tr(
+                              namedArgs: {
+                                'completed': '${subject.completedFiles}',
+                                'total': '${subject.filesCount}',
+                              },
+                            ),
                             style: AppTypography.bodySmall(context),
                           ),
-                          SizedBox(width: AppSpacing.xs.h),
+                          SizedBox(width: AppSpacing.xs.w),
                           Text(
-                            '${subject.chapterCount} شابتر',
+                            subject.chapterCount == 1
+                                ? 'content.subjects.chapters_one'.tr()
+                                : 'content.subjects.chapters_other'.tr(
+                                    namedArgs: {
+                                      'count': '${subject.chapterCount}',
+                                    },
+                                  ),
                             style: AppTypography.bodySmall(context),
                           ),
                         ],
@@ -108,8 +120,8 @@ class SubjectCard extends StatelessWidget {
                         children: [
                           Text(
                             subject.fileProgress == 0
-                                ? 'ابدا اول معركة'
-                                : 'كمل مراجعتك',
+                                ? 'content.subjects.start_first'.tr()
+                                : 'content.subjects.continue'.tr(),
                             style: AppTypography.muted(context),
                           ),
                           Spacer(),

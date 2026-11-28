@@ -18,6 +18,7 @@ class GetSubjectsUsecase
 }
 
 class GetSubjectsParams {
+  // TODO the collegeId will be added later
   final int year;
 
   const GetSubjectsParams({required this.year});
