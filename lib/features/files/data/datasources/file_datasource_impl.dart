@@ -15,7 +15,9 @@ class FileDatasourceImpl extends FileDatasource {
   Future<ChapterDetailsEntity> getChapterDetails(String chapterId) async {
     final res = await supabaseClient
         .from('bosses')
-        .select('*,files(id,file_title),subjects(title)')
+        .select(
+          '*,files(id,file_title,user_file_progress(user_id)),subjects(title)',
+        )
         .eq('id', chapterId)
         .order('sort_order', referencedTable: 'files')
         .single();

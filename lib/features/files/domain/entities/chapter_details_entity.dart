@@ -16,6 +16,10 @@ class ChapterDetailsEntity extends Equatable {
     required this.files,
   });
 
+  int get completedCount => files.where((f) => f.isCompleted).length;
+
+  bool get isBossUnlocked => files.isEmpty || files.every((f) => f.isCompleted);
+
   @override
   List<Object?> get props => [
     id,
