@@ -1,0 +1,207 @@
+# قاعدة البيانات — المرجع الوحيد
+
+**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-11-29
+
+الملف ده بيجاوب على سؤال واحد: **إيه الموجود فعلاً في الداتابيز دلوقتي، وليه؟**
+
+- `baseline.sql` — صورة طبق الأصل من الحي. لو الملف ده اختلف عن الحي، يبقى فيه drift ولازم يتصلح.
+- `../migrations/` — كل تعديل جديد بعد الـ baseline. مفيش تعديل بيتكتب في `baseline.sql`.
+- `../migrations/_archive/` — الـ 13 migration القديمة (`0001`–`0013`). **متحسبش مرجع** — فيها أوصاف غلط وقرارات اتراجعت عنها. سايبينها للأرشيف بس.
+- `../seed.sql` — محتوى المنهج. منفصل تماماً عن السكيما.
+
+---
+
+## 1. ليه الملفات القديمة كانت مضلّلة
+
+الـ migrations القديمة اتكتبت على دفعات، وكل دفعة كانت بتفترض إن اللي قبلها اتشغّل زي ما هو. النتيجة إن الملفات بتحكي قصة تانية غير الواقع:
+
+- `0001` بيقول إن فيه DML كامل بالـ default — **مش صح**.
+- `questions.created_at` مكتوب في `0001` لكنه **ما وصلش** الداتابيز.
+- أعمدة وجدت في الحي مش في أي ملف: `subjects.sort_order`، `users.last_file_id`، `users.last_seen_at`.
+- جدول الـ migrations في Supabase **فاضي** — الملفات كانت بتتلصق في SQL Editor يدوياً. يعني الملفات هي السجل الوحيد، وكانت ناقصة.
+
+عشان كده الـ baseline الجديد اتكتب من الاستعلامات على الحي نفسه، مش من الملفات.
+
+---
+
+## 2. الأرقام
+
+| البند | العدد |
+|---|---|
+| جداول في `public` | 19 |
+| policies | 20 |
+| indexes | 54 (32 مكتوبة + 22 تلقائية من الـ PK/UNIQUE) |
+| views | 1 (`questions_public`) |
+| functions | 1 (`rls_auto_enable` — platform) |
+| triggers | 0 |
+| enums | 0 |
+| sequences | 0 (كله `gen_random_uuid()`) |
+
+---
+
+## 3. مصفوفة الوصول
+
+### الـ default privileges
+
+`anon` و `authenticated` بياخدوا أوتوماتيك `Dxtm` بس:
+
+- `D` = truncate · `x` = references · `t` = trigger · `m` = maintain
+
+**مفيش** SELECT / INSERT / UPDATE / DELETE بالـ default. أي وصول لازم يكون بـ `grant` صريح.
+
+> ملحوظة مهمة: `revoke` على الجدول **بيشيل الـ column grants كمان**. ده مش مذكور صح في `docs/reference-rls-grants-policies.md` (§4.3 و §4.4 فيهم كلام غلط عن النقطة دي).
+
+### grants الفعلية
+
+| الدور | الجدول | الصلاحية |
+|---|---|---|
+| `anon` | `characters` | SELECT |
+| `anon` | `users` | SELECT — **بقايا من الداشبورد، اتقرر سحبها (`0003`)** |
+| `authenticated` | كل الجداول ما عدا `questions` | SELECT |
+| `authenticated` | `users` | INSERT على 7 أعمدة: `id, name, nickname, email, university, academic_year, avatar_key` |
+| `authenticated` | `users` | UPDATE على 7 أعمدة: `name, nickname, university, academic_year, avatar_key, last_file_id, last_seen_at` |
+| `authenticated` | `questions_public` | SELECT |
+
+**مفيش INSERT/UPDATE/DELETE على أي جدول تاني — لأي دور.** كل الكتابة على جداول اللعب والسجلات والمتجر بتحصل من السيرفر (`service_role`) بس.
+
+الأعمدة المحجوبة عن العميل في `users`: `level, xp, total_battles, won_battles, defeat_battles, draw_battles, coins, status`. دي السيرفر بس اللي بيكتبها.
+
+### policies (20)
+
+| النوع | السياسات |
+|---|---|
+| قراءة محتوى (8) | `colleges` · `subjects` · `bosses` · `files` · `file_questions` · `store_categories` · `store_items` · `questions` (ميتة — شوف §4) |
+| `characters` (1) | SELECT لـ `anon` + `authenticated`، `using (true)` |
+| `users` (2) | `Users manage own profile` (FOR ALL) + `users_select_own` (SELECT) — **مكررتان** |
+| لعب (4) | `battles` · `battle_answers` · `battle_rooms` · `boss_attempts` — كلها `FOR ALL` على صفوف صاحبها |
+| تقدم (1) | `user_file_progress` SELECT لصاحبه |
+| اجتماعي/متجر/سجلات (4) | `friendships` · `user_purchases` · `xp_history` · `coins_history` |
+
+**كل الـ policies بتتحقق من `auth.uid()`** — و `anon` الـ uid بتاعه `null`، فمستحيل يطابق أي صف. ده اللي بيخلي `anon` SELECT على `users` بيرجع صفر صفوف دايمًا.
+
+سياسات `FOR ALL` على جداول اللعب **مش قابلة للاستغلال دلوقتي** لأن مفيش write grant. لكن لو اتضاف write grant يوم، لازم تتحول لسياسة لكل عملية قبلها.
+
+---
+
+## 4. `questions_public` — الحماية الحقيقية للأسئلة
+
+العميل **مش** معاه SELECT على `questions`. بيقرا من الـ view بس، والـ view مش بتعرض `answer`.
+
+الـ view دي **security definer** (المالك `postgres`)، يعني بتتخطى RLS. ده مقصود: هي البوابة الوحيدة للأسئلة، فأي فلترة (زي استبعاد الأسئلة غير الشغالة) لازم تكون جواها. لو الفلتر ناقص، الصفوف بتتسرب — مفيش policy هتمنعها.
+
+سياسة `Users read questions` موجودة في الحي لكنها **ميتة**: مفيش grant يوصّلها.
+
+---
+
+## 5. Edge Functions
+
+| الدالة | الحالة |
+|---|---|
+| `check-email-exists` | منشورة، `verify_jwt = true`، بتشتغل بـ `service_role` |
+| `delete-account` | **مش موجودة** — ومفيش طريقة تانية تحوّل `status` لـ `'deleted'` |
+
+---
+
+## 6. كائنات المنصة (مش جزء من التصميم)
+
+- `rls_auto_enable` + event trigger `ensure_rls` — بيفعّلوا RLS على أي جدول جديد أوتوماتيك. عشان كده مفيش `enable row level security` في الملفات القديمة كتير.
+- `pgsodium` / `vault` — مش مستخدمين.
+- `storage` — مش مستخدم.
+
+---
+
+## 7. ⛔ أخطر حاجة في السكيما
+
+**`xp_history` و `coins_history` مفيهمش UNIQUE على `(source_type, source_id)`.**
+
+معناه: مفيش حاجة في الداتابيز بتمنع تسجيل نفس المكافأة مرتين. أي retry في الـ Edge Function، أو طلبين متزامنين، أو إعادة إرسال من الشبكة → **الـ XP بيتضاعف**.
+
+الـ ledger موجود عشان يمنع التكرار ده، لكنه دلوقتي سجل بلا قيد. الحل المطلوب `unique (source_type, source_id)` — بس **ما اتنفذش** لأن الـ baseline لازم يطابق الحي.
+
+ده أهم من أي حاجة تانية في قائمة الديون التقنية.
+
+---
+
+## 8. الفجوات المعروفة
+
+| # | الفجوة | الأثر |
+|---|---|---|
+| 1 | مفيش UNIQUE على السجلات | تكرار المكافآت (§7) |
+| 2 | `users.id` عنده `default gen_random_uuid()` | لو التسجيل نسي يبعت `id`، الصف بيتعمل بـ uuid عشوائي ومحدش يقدر يقراه (`auth.uid() = id` عمره ما هيبقى true) |
+| 3 | سياسة `users` مكررة | linter بيزعّق، والقراءة بتعدي على سياستين |
+| 4 | `UserStatus` في Dart: `active`/`banned` | الداتابيز `active`/`deleted`. و `fromJson` بيحوّل `deleted` لـ `active` **بصمت** |
+| 5 | `delete-account` مش موجودة | `status='deleted'` مفيش حاجة بتكتبه |
+| 6 | قيم `status` في `battles` / `battle_rooms` / `boss_attempts` مش متأكد منها | الـ defaults (`active` / `waiting`) مش مطابقة لملفات التصميم (`in_progress` / `completed` / `expired`) |
+| 7 | `users_public` view مش موجودة | الـ leaderboard محتاج يقرا أسماء ناس تانية، والـ policies بتمنع ده. لازم view بأعمدة آمنة — Phase 6 |
+| 8 | `subjects_id_sort_order_idx` اسمه مضلّل | فعلاً على `(academic_year, sort_order)`، مش `id` |
+| 9 | `docs/reference-rls-grants-policies.md` فيه معلومات غلط | §4.3، §4.4، §14 |
+| 10 | `TRUNCATE` موجود في الـ default privileges | مش خطر عملي — PostgREST مبيوفّرش TRUNCATE. تنظيف بس |
+
+---
+
+## 9. التنظيف المطلوب
+
+| # | الحاجة | الملف |
+|---|---|---|
+| 1 | إضافة `questions.created_at` | `migrations/0001` |
+| 2 | شيل `questions.status` من الجدول والـ view | `migrations/0002` |
+| 3 | سحب `anon` SELECT من `users` | `migrations/0003` |
+| 4 | `user_file_progress.user_id` → `on delete restrict` | `migrations/0004` |
+
+الأربعة **مكتوبين ومش متشغّلين**. تشغيلهم على الحي محتاج موافقة لكل واحد.
+
+`0002` بيعمل `drop view` + `create view` بدل `create or replace` — لأن `CREATE OR REPLACE VIEW` بيسمح بزيادة أعمدة في الآخر بس، مش بحذفها. والـ `drop` بياخد الـ grants معاه، فبنعيد الـ `grant` بعده.
+
+---
+
+## 10. قواعد
+
+1. `baseline.sql` = الحي حرفياً. مفيش "نية" ولا "قرار لسه" جواه.
+2. أي تعديل جديد → ملف في `migrations/` برقم متسلسل.
+3. كل حساب لـ XP/Coins/Level/status على السيرفر. العميل مبيعملش الحساب.
+4. `users` صفوفها عمرها ما بتتمسح. الحذف = `status = 'deleted'`.
+5. المتجر cosmetics بس — مفيش بيع قوة.
+6. أي جدول جديد: RLS بيتفعّل أوتوماتيك، بس **الـ grants مش بتتولد** — لازم تتكتب.
+7. لو الـ view بتقرا جدول محمي، الفلترة جواها هي الحماية — مفيش policy هتنفع.
+
+---
+
+## 11. استعلامات التحقق
+
+شغّلهم في SQL Editor بعد أي تعديل، وقارن بالأرقام في §2.
+
+```sql
+-- الجداول
+select count(*) from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r';
+
+-- الـ policies
+select count(*) from pg_policies where schemaname = 'public';
+
+-- الـ indexes
+select count(*) from pg_index i
+join pg_class c on c.oid = i.indrelid
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public';
+
+-- grants على جدول معيّن
+select grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'users'
+order by grantee, privilege_type;
+
+-- grants على مستوى الأعمدة
+select grantee, privilege_type, column_name
+from information_schema.column_privileges
+where table_schema = 'public' and table_name = 'users'
+order by grantee, privilege_type, column_name;
+
+-- صحة الـ baseline: قارن الأعمدة
+select table_name, column_name, data_type
+from information_schema.columns
+where table_schema = 'public'
+order by table_name, ordinal_position;
+```
+
+> `information_schema.role_table_grants` بيرجع فاضي لو بتقرا بدور مش هو الـ grantee. استخدم `has_table_privilege('authenticated', 'public.users', 'select')` بدلها لو حصل ده.
