@@ -1,6 +1,6 @@
 # قاعدة البيانات — المرجع الوحيد
 
-**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-11-29
+**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-11-30
 
 الملف ده بيجاوب على سؤال واحد: **إيه الموجود فعلاً في الداتابيز دلوقتي، وليه؟**
 
@@ -56,7 +56,6 @@
 | الدور | الجدول | الصلاحية |
 |---|---|---|
 | `anon` | `characters` | SELECT |
-| `anon` | `users` | SELECT — **بقايا من الداشبورد، اتقرر سحبها (`0003`)** |
 | `authenticated` | كل الجداول ما عدا `questions` | SELECT |
 | `authenticated` | `users` | INSERT على 7 أعمدة: `id, name, nickname, email, university, academic_year, avatar_key` |
 | `authenticated` | `users` | UPDATE على 7 أعمدة: `name, nickname, university, academic_year, avatar_key, last_file_id, last_seen_at` |
@@ -77,7 +76,7 @@
 | تقدم (1) | `user_file_progress` SELECT لصاحبه |
 | اجتماعي/متجر/سجلات (4) | `friendships` · `user_purchases` · `xp_history` · `coins_history` |
 
-**كل الـ policies بتتحقق من `auth.uid()`** — و `anon` الـ uid بتاعه `null`، فمستحيل يطابق أي صف. ده اللي بيخلي `anon` SELECT على `users` بيرجع صفر صفوف دايمًا.
+**كل الـ policies بتتحقق من `auth.uid()`** — و `anon` الـ uid بتاعه `null`، فمستحيل يطابق أي صف. ده اللي كان بيخلي `anon` SELECT على `users` (اللي كان موجود كبقايا) بيرجع صفر صفوف دايمًا — عشان كده سحبه (`0003`) مكانش بيغيّر حاجة.
 
 سياسات `FOR ALL` على جداول اللعب **مش قابلة للاستغلال دلوقتي** لأن مفيش write grant. لكن لو اتضاف write grant يوم، لازم تتحول لسياسة لكل عملية قبلها.
 
@@ -87,7 +86,7 @@
 
 العميل **مش** معاه SELECT على `questions`. بيقرا من الـ view بس، والـ view مش بتعرض `answer`.
 
-الـ view دي **security definer** (المالك `postgres`)، يعني بتتخطى RLS. ده مقصود: هي البوابة الوحيدة للأسئلة، فأي فلترة (زي استبعاد الأسئلة غير الشغالة) لازم تكون جواها. لو الفلتر ناقص، الصفوف بتتسرب — مفيش policy هتمنعها.
+الـ view دي **security definer** (المالك `postgres`)، يعني بتتخطى RLS. ده مقصود: هي البوابة الوحيدة للأسئلة، فأي فلترة مستقبلية (زي استبعاد أسئلة معينة من نوع، أو أسئلة مسودة) لازم تكون جواها. لو الفلتر ناقص، الصفوف بتتسرب — مفيش policy هتمنعها.
 
 سياسة `Users read questions` موجودة في الحي لكنها **ميتة**: مفيش grant يوصّلها.
 
@@ -139,18 +138,20 @@
 
 ---
 
-## 9. التنظيف المطلوب
+## 9. التنظيف اللي اتعمل
 
-| # | الحاجة | الملف |
-|---|---|---|
-| 1 | إضافة `questions.created_at` | `migrations/0001` |
-| 2 | شيل `questions.status` من الجدول والـ view | `migrations/0002` |
-| 3 | سحب `anon` SELECT من `users` | `migrations/0003` |
-| 4 | `user_file_progress.user_id` → `on delete restrict` | `migrations/0004` |
+| # | الحاجة | الملف | الحالة |
+|---|---|---|---|
+| 1 | إضافة `questions.created_at` | `migrations/0001` | ✅ متشغّل 2026-11-30 |
+| 2 | شيل `questions.status` من الجدول والـ view | `migrations/0002` | ✅ متشغّل 2026-11-30 |
+| 3 | سحب `anon` SELECT من `users` | `migrations/0003` | ✅ متشغّل 2026-11-30 |
+| 4 | `user_file_progress.user_id` → `on delete restrict` | `migrations/0004` | ✅ متشغّل 2026-11-30 |
 
-الأربعة **مكتوبين ومش متشغّلين**. تشغيلهم على الحي محتاج موافقة لكل واحد.
+الـ baseline اتحدّث بعدهم، فهو بيعكس الواقع الحالي. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
 
 `0002` بيعمل `drop view` + `create view` بدل `create or replace` — لأن `CREATE OR REPLACE VIEW` بيسمح بزيادة أعمدة في الآخر بس، مش بحذفها. والـ `drop` بياخد الـ grants معاه، فبنعيد الـ `grant` بعده.
+
+الأسئلة الستة القديمة كلها واخدة نفس `created_at` (وقت تشغيل `0001`) — مفيش تاريخ حقيقي ليها، وأي سؤال جديد هياخد `now()` صح.
 
 ---
 

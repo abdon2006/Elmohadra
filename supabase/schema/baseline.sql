@@ -2,7 +2,7 @@
 -- baseline.sql
 -- المحاضرة (Elmohadra) — Supabase project: deerdvdzrrxqceovbkkj
 --
--- صورة طبق الأصل من الداتابيز الحية — آخر تحقق: 2026-11-29.
+-- صورة طبق الأصل من الداتابيز الحية — آخر تحقق: 2026-11-30.
 -- مفيش أي حاجة هنا "نية" أو "قرار لسه": لو الملف ده اختلف عن الحي، يبقى فيه drift.
 -- أي تعديل جديد بيتكتب في supabase/migrations/ — مش هنا.
 --
@@ -64,7 +64,9 @@ create table public.files (
 );
 
 -- answer: الإجابة الصح. مخبية من العميل — العميل بيقرا questions_public بس.
--- ملحوظة: الجدول ده مفيهوش created_at في الحي (شوف migrations/0001_questions_created_at.sql).
+-- created_at: اتضاف في migrations/0001 — مراجعة المحتوى محتاجة تعرف السؤال اتكتب
+--   إمتى. الأسئلة الستة القديمة كلها واخدة نفس الوقت (وقت تشغيل الـ migration)،
+--   لأن مفيش تاريخ حقيقي ليها.
 create table public.questions (
   id         uuid primary key default gen_random_uuid(),
   content    text not null,
@@ -74,7 +76,7 @@ create table public.questions (
   subject_id uuid references public.subjects (id),
   "time"     integer not null,
   source     text,
-  status     text default 'active'
+  created_at timestamptz default now()
 );
 
 -- "order" محجوز في SQL، لازم يتقال بـ "order".
@@ -202,8 +204,11 @@ create table public.boss_attempts (
 
 -- PK مركّب: اليوزر ما يقدرش يكمّل نفس الملف مرتين في السجل.
 -- الكتابة من السيرفر بس (مفيش INSERT grant على العميل).
+-- user_id → restrict: صفوف users عمرها ما بتتمسح، فلو حد حاول يمسح واحد عنده
+--   تقدم، الداتابيز ترفض بدل ما تمسح البيانات بصمت (migrations/0004).
+-- file_id → cascade: لو الملف نفسه اتمسح، التقدم المرتبط بيه مالوش معنى.
 create table public.user_file_progress (
-  user_id      uuid not null references public.users (id) on delete cascade,
+  user_id      uuid not null references public.users (id) on delete restrict,
   file_id      uuid not null references public.files (id) on delete cascade,
   completed_at timestamptz not null default now(),
   primary key (user_id, file_id)
@@ -310,12 +315,12 @@ alter table public.coins_history        enable row level security;
 -- characters: anon يقرا عشان شاشة اختيار الشخصية بتشتغل قبل التسجيل.
 grant select on public.characters to anon, authenticated;
 
--- users: الـ grant ده بقايا من الداشبورد، مش جزء من التصميم.
---   anon معاه SELECT على الجدول، لكن مفيش policy ليه (كل الـ policies على
---   auth.uid()، و anon الـ uid بتاعه null) → بيرجع صفر صفوف دايمًا.
---   مش محتاجينه: check-email-exists بتشتغل بـ service_role مش بـ anon.
---   مسجّل هنا عشان الملف يطابق الحي، واتقرر سحبه (migrations/0003).
-grant select on public.users to anon, authenticated;
+-- users: القراءة للمسجلين بس.
+--   anon كان معاه SELECT — بقايا من الداشبورد أيام check-email-exists. اتسحب في
+--   migrations/0003: الدالة بقت بتشتغل بـ service_role، ومكانش فيه policy لـ anon
+--   على الجدول (كل الـ policies على auth.uid()، و anon الـ uid بتاعه null)،
+--   فكان بيرجع صفر صفوف دايمًا.
+grant select on public.users to authenticated;
 
 -- users INSERT: 7 أعمدة بس — السيرفر بيملى الباقي من الـ defaults.
 revoke insert on public.users from authenticated;
@@ -404,7 +409,7 @@ create policy "Users read own coins_history" on public.coins_history  for select
 -- =============================================================================
 
 create or replace view public.questions_public as
-select id, content, choices, type, subject_id, "time", source, status
+select id, content, choices, type, subject_id, "time", source
 from public.questions;
 
 grant select on public.questions_public to authenticated;
