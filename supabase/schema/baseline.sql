@@ -155,20 +155,24 @@ alter table public.users
 -- PLAY TABLES (اللعب)
 -- ---------------------------------------------------------------------------
 
--- status: القيم الحقيقية هتتحدد بعد مراجعة ملفات التصميم (Battle Design).
---   الـ default الحالي 'active' مش صح — المطلوب in_progress/completed/expired.
+-- status: 'in_progress' | 'completed' | 'expired'. الصف بيتعمل قبل اللعب،
+--   فبيبدأ 'in_progress' (migrations/0007).
+-- type: 'solo' | 'friend' (migrations/0006).
+-- total_xp: مجموع XP اللاعبين — للعرض بس، مش بيحدد فايز.
 create table public.battles (
   id          uuid primary key default gen_random_uuid(),
   player1_id  uuid references public.users (id),
   player2_id  uuid references public.users (id),
   file_id     uuid references public.files (id),
-  status      text default 'active',
+  status      text default 'in_progress',
   type        text,
   total_xp    integer default 0,
   player1_xp  integer default 0,
   player2_xp  integer default 0,
   created_by  uuid references public.users (id),
-  created_at  timestamptz default now()
+  created_at  timestamptz default now(),
+  constraint battles_status_check check (status in ('in_progress', 'completed', 'expired')),
+  constraint battles_type_check   check (type in ('solo', 'friend'))
 );
 
 create table public.battle_answers (
@@ -255,9 +259,10 @@ create table public.user_purchases (
 -- ---------------------------------------------------------------------------
 -- LEDGER TABLES (سجلات المكافآت — صف واحد لكل مكافأة، السيرفر بس بيكتب)
 --
--- ⛔ مفيش UNIQUE على (source_type, source_id) — يعني مفيش حاجة بتمنع تسجيل
---    نفس المكافأة مرتين. ده مش فراغ شكلي: أي retry في السيرفر هيضاعف الـ XP.
---    مسجّل في README §7 كخطر حالي. مش اتغير هنا لأن المرجع لازم يطابق الحي.
+-- unique (source_type, source_id) = نفس المحاولة ما بتتحسبش مرتين (migrations/0005).
+--   مش بيمنع الإعادة: كل إعادة صف battles جديد، يعني source_id جديد.
+--   source_type: 'solo' | 'friend' | 'boss'
+--   source_id:   battles.id لو solo/friend · boss_attempts.id لو boss
 -- ---------------------------------------------------------------------------
 
 create table public.xp_history (
@@ -266,7 +271,8 @@ create table public.xp_history (
   source_type text,
   source_id   uuid,
   xp_earned   integer,
-  created_at  timestamptz default now()
+  created_at  timestamptz default now(),
+  constraint xp_history_source_unique unique (source_type, source_id)
 );
 
 create table public.coins_history (
@@ -275,7 +281,8 @@ create table public.coins_history (
   source_type  text,
   source_id    uuid,
   coins_earned integer,
-  earned_at    timestamptz default now()
+  earned_at    timestamptz default now(),
+  constraint coins_history_source_unique unique (source_type, source_id)
 );
 
 
@@ -487,11 +494,10 @@ create index coins_history_user_id_idx   on public.coins_history (user_id);
 -- PENDING (لسه ما اتعملتش — مش جزء من السكيما، ومش هتتكتب هنا لما تتعمل)
 -- =============================================================================
 
--- 1. مراجعة status values لـ battles وbattle_rooms وboss_attempts
---    من ملفات التصميم (Battle Design وGame Design) وإضافة check constraints.
+-- 1. بناء delete-account Edge Function.
 --
--- 2. بناء delete-account Edge Function.
+-- 2. UserStatus في Dart: شيل 'banned' وخليها 'active'/'deleted'.
 --
--- 3. UserStatus في Dart: شيل 'banned' وخليها 'active'/'deleted'.
+-- 3. دالة الـ RPC اللي بتقفل محاولة السولو (docs/battle-decisions.md §3).
 --
--- 4. الفجوات المسجّلة في README §7 و §8 (خصوصًا الـ UNIQUE على السجلات).
+-- 4. الفجوات المسجّلة في README §8.

@@ -1,6 +1,6 @@
 # قاعدة البيانات — المرجع الوحيد
 
-**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-11-30
+**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-12-07
 
 الملف ده بيجاوب على سؤال واحد: **إيه الموجود فعلاً في الداتابيز دلوقتي، وليه؟**
 
@@ -30,7 +30,7 @@
 |---|---|
 | جداول في `public` | 19 |
 | policies | 20 |
-| indexes | 54 (32 مكتوبة + 22 تلقائية من الـ PK/UNIQUE) |
+| indexes | 56 (32 مكتوبة + 24 تلقائية من الـ PK/UNIQUE) |
 | views | 1 (`questions_public`) |
 | functions | 1 (`rls_auto_enable` — platform) |
 | triggers | 0 |
@@ -109,15 +109,21 @@
 
 ---
 
-## 7. ⛔ أخطر حاجة في السكيما
+## 7. السجلات (ledgers) — القاعدة
 
-**`xp_history` و `coins_history` مفيهمش UNIQUE على `(source_type, source_id)`.**
+`unique (source_type, source_id)` على `xp_history` و `coins_history` (`migrations/0005`).
 
-معناه: مفيش حاجة في الداتابيز بتمنع تسجيل نفس المكافأة مرتين. أي retry في الـ Edge Function، أو طلبين متزامنين، أو إعادة إرسال من الشبكة → **الـ XP بيتضاعف**.
+معناها: **نفس المحاولة ما بتتحسبش مرتين.** أي retry على نفس `source_id` بيترفض.
 
-الـ ledger موجود عشان يمنع التكرار ده، لكنه دلوقتي سجل بلا قيد. الحل المطلوب `unique (source_type, source_id)` — بس **ما اتنفذش** لأن الـ baseline لازم يطابق الحي.
+وما بتمنعش الإعادة: كل إعادة لعب صف `battles` جديد، يعني `source_id` جديد.
 
-ده أهم من أي حاجة تانية في قائمة الديون التقنية.
+```
+source_type = 'solo' | 'friend' | 'boss'
+source_id   = battles.id   (solo / friend)
+              boss_attempts.id  (boss)
+```
+
+⛔ اللي كان قبل كده: مفيش أي قيد، وأي retry في السيرفر كان بيضاعف الـ XP بصمت. القيد اتضاف 2026-12-07.
 
 ---
 
@@ -125,16 +131,14 @@
 
 | # | الفجوة | الأثر |
 |---|---|---|
-| 1 | مفيش UNIQUE على السجلات | تكرار المكافآت (§7) |
-| 2 | `users.id` عنده `default gen_random_uuid()` | لو التسجيل نسي يبعت `id`، الصف بيتعمل بـ uuid عشوائي ومحدش يقدر يقراه (`auth.uid() = id` عمره ما هيبقى true) |
-| 3 | سياسة `users` مكررة | linter بيزعّق، والقراءة بتعدي على سياستين |
-| 4 | `UserStatus` في Dart: `active`/`banned` | الداتابيز `active`/`deleted`. و `fromJson` بيحوّل `deleted` لـ `active` **بصمت** |
-| 5 | `delete-account` مش موجودة | `status='deleted'` مفيش حاجة بتكتبه |
-| 6 | قيم `status` في `battles` / `battle_rooms` / `boss_attempts` مش متأكد منها | الـ defaults (`active` / `waiting`) مش مطابقة لملفات التصميم (`in_progress` / `completed` / `expired`) |
-| 7 | `users_public` view مش موجودة | الـ leaderboard محتاج يقرا أسماء ناس تانية، والـ policies بتمنع ده. لازم view بأعمدة آمنة — Phase 6 |
-| 8 | `subjects_id_sort_order_idx` اسمه مضلّل | فعلاً على `(academic_year, sort_order)`، مش `id` |
-| 9 | `docs/reference-rls-grants-policies.md` فيه معلومات غلط | §4.3، §4.4، §14 |
-| 10 | `TRUNCATE` موجود في الـ default privileges | مش خطر عملي — PostgREST مبيوفّرش TRUNCATE. تنظيف بس |
+| 1 | `users.id` عنده `default gen_random_uuid()` | لو التسجيل نسي يبعت `id`، الصف بيتعمل بـ uuid عشوائي ومحدش يقدر يقراه (`auth.uid() = id` عمره ما هيبقى true) |
+| 2 | سياسة `users` مكررة | linter بيزعّق، والقراءة بتعدي على سياستين |
+| 3 | `UserStatus` في Dart: `active`/`banned` | الداتابيز `active`/`deleted`. و `fromJson` بيحوّل `deleted` لـ `active` **بصمت** |
+| 4 | `delete-account` مش موجودة | `status='deleted'` مفيش حاجة بتكتبه |
+| 5 | `users_public` view مش موجودة | الـ leaderboard محتاج يقرا أسماء ناس تانية، والـ policies بتمنع ده. لازم view بأعمدة آمنة — Phase 6 |
+| 6 | `subjects_id_sort_order_idx` اسمه مضلّل | فعلاً على `(academic_year, sort_order)`، مش `id` |
+| 7 | `docs/reference-rls-grants-policies.md` فيه معلومات غلط | §4.3، §4.4، §14 |
+| 8 | `TRUNCATE` موجود في الـ default privileges | مش خطر عملي — PostgREST مبيوفّرش TRUNCATE. تنظيف بس |
 
 ---
 
@@ -146,6 +150,9 @@
 | 2 | شيل `questions.status` من الجدول والـ view | `migrations/0002` | ✅ متشغّل 2026-11-30 |
 | 3 | سحب `anon` SELECT من `users` | `migrations/0003` | ✅ متشغّل 2026-11-30 |
 | 4 | `user_file_progress.user_id` → `on delete restrict` | `migrations/0004` | ✅ متشغّل 2026-11-30 |
+| 5 | `unique (source_type, source_id)` على `xp_history` + `coins_history` | `migrations/0005` | ✅ متشغّل 2026-12-07 |
+| 6 | `check` على `battles.type` → `solo` / `friend` | `migrations/0006` | ✅ متشغّل 2026-12-07 |
+| 7 | `check` على `battles.status` + default `in_progress` | `migrations/0007` | ✅ متشغّل 2026-12-07 |
 
 الـ baseline اتحدّث بعدهم، فهو بيعكس الواقع الحالي. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
 
