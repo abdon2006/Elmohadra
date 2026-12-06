@@ -30,9 +30,9 @@
 |---|---|
 | جداول في `public` | 19 |
 | policies | 20 |
-| indexes | 56 (32 مكتوبة + 24 تلقائية من الـ PK/UNIQUE) |
+| indexes | 57 (32 مكتوبة + 25 تلقائية من الـ PK/UNIQUE) |
 | views | 1 (`questions_public`) |
-| functions | 1 (`rls_auto_enable` — platform) |
+| functions | 4 (3 دوال لعب + `rls_auto_enable` — platform) |
 | triggers | 0 |
 | enums | 0 |
 | sequences | 0 (كله `gen_random_uuid()`) |
@@ -92,7 +92,40 @@
 
 ---
 
-## 5. Edge Functions
+## 5. الدوال (RPC) — قلب السولو
+
+العميل **مبيعملش** أي حساب. هو بيبعت، والسيرفر هو اللي يحكم ويكتب.
+
+| الدالة | المدخلات | بترجّع |
+|---|---|---|
+| `start_battle(p_file_id)` | ملف | `battle_id` |
+| `answer_question(p_battle_id, p_question_id, p_chosen_key, p_time_taken)` | سؤال + اختيار | `is_correct`, `correct_key`, `time_taken` |
+| `finish_battle(p_battle_id)` | المحاولة | `correct_count`, `total_questions`, `passed`, `xp_earned`, `coins_earned` |
+
+**المسار:** `start_battle` → `answer_question` × عدد الأسئلة → `finish_battle`.
+
+### ليه `answer_question` موجودة أصلاً
+
+العميل بيقرا الأسئلة من `questions_public`، والـ view مش فيها `answer`. فالسيرفر هو الوحيد اللي يعرف الإجابة الصح، وبيعرضها **بعد** ما اللاعب يجاوب السؤال ده بس.
+
+كمان هي **اللي بتكتب** الإجابة — مش بترجع حكم وخلاص. لو الإجابات كانت بتتجمع وتبعت في الآخر، العميل كان يقدر يبعت إجابات مثالية بعد ما يعرف كل الأسئلة.
+
+### قواعد مهمة في الدوال
+
+- كلها `security definer` + `set search_path = public, pg_temp`. يعني **بتتخطى RLS** — فكل التحقق من الهوية والملكية جواها، مش في الـ policies.
+- `finish_battle` بتاخد قفل `for update` — نداءين متزامنين لنفس المحاولة ما بيحصلوش.
+- النداء المتكرر آمن: `answer_question` بترجّع النتيجة المسجلة، و `finish_battle` بترجّع النتيجة القديمة من غير مكافأة زيادة.
+- الـ timeout مش بيتبعت من العميل: أي سؤال في الملف مالوش صف في `battle_answers`، `finish_battle` بتكتبه `chosen_answer = null` و `is_correct = false`.
+
+### الأرقام المؤقتة
+
+`finish_battle` فيها `TODO(business)`:
+- نسبة الـ XP في الإعادة → مؤقتاً النص
+- الـ coins → صفر لحد ما تتحدد
+
+---
+
+## 5.1 Edge Functions
 
 | الدالة | الحالة |
 |---|---|
@@ -104,6 +137,7 @@
 ## 6. كائنات المنصة (مش جزء من التصميم)
 
 - `rls_auto_enable` + event trigger `ensure_rls` — بيفعّلوا RLS على أي جدول جديد أوتوماتيك. عشان كده مفيش `enable row level security` في الملفات القديمة كتير.
+- **`pg_cron`** — مهمة `expire-stale-battles` كل 15 دقيقة: أي `battles` بـ `in_progress` وأقدم من ساعة → `expired`. من غيرها، المحاولات اللي صاحبها قفل التطبيق بتفضل "شغالة" للأبد.
 - `pgsodium` / `vault` — مش مستخدمين.
 - `storage` — مش مستخدم.
 
@@ -153,6 +187,11 @@ source_id   = battles.id   (solo / friend)
 | 5 | `unique (source_type, source_id)` على `xp_history` + `coins_history` | `migrations/0005` | ✅ متشغّل 2026-12-07 |
 | 6 | `check` على `battles.type` → `solo` / `friend` | `migrations/0006` | ✅ متشغّل 2026-12-07 |
 | 7 | `check` على `battles.status` + default `in_progress` | `migrations/0007` | ✅ متشغّل 2026-12-07 |
+| 8 | `unique (battle_id, question_id)` على `battle_answers` | `migrations/0008` | ✅ متشغّل 2026-12-07 |
+| 9 | دالة `start_battle` | `migrations/0009` | ✅ متشغّل 2026-12-07 |
+| 10 | دالة `answer_question` | `migrations/0010` | ✅ متشغّل 2026-12-07 |
+| 11 | دالة `finish_battle` | `migrations/0011` | ✅ متشغّل 2026-12-07 |
+| 12 | مهمة `expire-stale-battles` (pg_cron) | `migrations/0012` | ✅ متشغّل 2026-12-07 |
 
 الـ baseline اتحدّث بعدهم، فهو بيعكس الواقع الحالي. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
 

@@ -175,6 +175,9 @@ create table public.battles (
   constraint battles_type_check   check (type in ('solo', 'friend'))
 );
 
+-- chosen_answer = null → السؤال عدا بالوقت (timeout).
+-- صف واحد لكل (محاولة، سؤال): القيد ده هو اللي بيخلي answer_question تقدر
+-- ترجّع النتيجة المسجلة بدل ما تكرر الصف (migrations/0008).
 create table public.battle_answers (
   id            uuid primary key default gen_random_uuid(),
   battle_id     uuid references public.battles (id),
@@ -182,7 +185,8 @@ create table public.battle_answers (
   question_id   uuid references public.questions (id),
   chosen_answer text,
   time_taken    integer,
-  is_correct    boolean
+  is_correct    boolean,
+  constraint battle_answers_battle_question_unique unique (battle_id, question_id)
 );
 
 -- status: القيم هتتحدد بعد مراجعة ملفات التصميم. الـ default الحالي 'waiting'.
@@ -491,6 +495,320 @@ create index coins_history_user_id_idx   on public.coins_history (user_id);
 
 
 -- =============================================================================
+
+-- =============================================================================
+-- FUNCTIONS (ثلاث دوال بتعمل كل الحساب على السيرفر)
+--
+-- كلها security definer: العميل معندوش كتابة على ولا جدول لعب أو سجل.
+-- وكلها بتتحقق من auth.uid() بنفسها — RLS مش هتحميها لأنها بتتخطاها.
+--
+-- المسار: start_battle → answer_question (×عدد الأسئلة) → finish_battle
+-- =============================================================================
+
+create or replace function public.start_battle(
+  p_file_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid       uuid := auth.uid();
+  v_battle_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  if not exists (select 1 from public.files where id = p_file_id) then
+    raise exception 'file_not_found';
+  end if;
+
+  -- ملف من غير أسئلة = محاولة مالهاش معنى
+  if not exists (
+    select 1 from public.file_questions where file_id = p_file_id
+  ) then
+    raise exception 'file_has_no_questions';
+  end if;
+
+  -- أي محاولة قديمة سايبة على نفس الملف تتقفل
+  update public.battles
+     set status = 'expired'
+   where player1_id = v_uid
+     and file_id = p_file_id
+     and type = 'solo'
+     and status = 'in_progress';
+
+  insert into public.battles
+    (player1_id, player2_id, file_id, status, type, created_by)
+  values
+    (v_uid, null, p_file_id, 'in_progress', 'solo', v_uid)
+  returning id into v_battle_id;
+
+  return jsonb_build_object(
+    'battle_id', v_battle_id,
+    'file_id',   p_file_id
+  );
+end;
+$$;
+
+revoke all on function public.start_battle(uuid) from public;
+grant execute on function public.start_battle(uuid) to authenticated;
+
+create or replace function public.answer_question(
+  p_battle_id   uuid,
+  p_question_id uuid,
+  p_chosen_key  text,
+  p_time_taken  integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid        uuid := auth.uid();
+  v_battle     public.battles%rowtype;
+  v_existing   public.battle_answers%rowtype;
+  v_answer     text;
+  v_limit      integer;
+  v_time_taken integer;
+  v_is_correct boolean;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  select * into v_battle from public.battles where id = p_battle_id;
+  if not found then
+    raise exception 'battle_not_found';
+  end if;
+  if v_battle.player1_id is distinct from v_uid then
+    raise exception 'not_your_battle';
+  end if;
+  if v_battle.type is distinct from 'solo' then
+    raise exception 'not_a_solo_battle';
+  end if;
+  if v_battle.status is distinct from 'in_progress' then
+    raise exception 'battle_not_active';
+  end if;
+
+  -- السؤال لازم يكون تابع لملف المحاولة
+  if not exists (
+    select 1
+    from public.file_questions fq
+    where fq.file_id = v_battle.file_id
+      and fq.question_id = p_question_id
+  ) then
+    raise exception 'question_not_in_file';
+  end if;
+
+  select q.answer, q."time"
+    into v_answer, v_limit
+  from public.questions q
+  where q.id = p_question_id;
+
+  -- اتجاوب قبل كده؟ رجّع نفس النتيجة (idempotent)
+  select * into v_existing
+  from public.battle_answers
+  where battle_id = p_battle_id and question_id = p_question_id;
+
+  if found then
+    return jsonb_build_object(
+      'is_correct',  v_existing.is_correct,
+      'correct_key', v_answer,
+      'time_taken',  v_existing.time_taken
+    );
+  end if;
+
+  -- الوقت المحسوب هو اللي بينزل الداتابيز، مش اللي العميل بعته
+  v_time_taken := least(greatest(coalesce(p_time_taken, 0), 0), v_limit);
+
+  -- مفتاح مش من الاختيارات = غلط، مش خطأ في الدالة
+  v_is_correct := (p_chosen_key is not null and p_chosen_key = v_answer);
+
+  insert into public.battle_answers
+    (battle_id, user_id, question_id, chosen_answer, time_taken, is_correct)
+  values
+    (p_battle_id, v_uid, p_question_id, p_chosen_key, v_time_taken, v_is_correct);
+
+  return jsonb_build_object(
+    'is_correct',  v_is_correct,
+    'correct_key', v_answer,
+    'time_taken',  v_time_taken
+  );
+end;
+$$;
+
+revoke all on function public.answer_question(uuid, uuid, text, integer) from public;
+grant execute on function public.answer_question(uuid, uuid, text, integer) to authenticated;
+
+create or replace function public.finish_battle(
+  p_battle_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid         uuid := auth.uid();
+  v_battle      public.battles%rowtype;
+  v_total_q     integer;
+  v_correct     integer;
+  v_xp          integer;
+  v_xp_awarded  integer;
+  v_coins       integer := 0;
+  v_first_time  boolean;
+  v_passed      boolean;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  -- for update: يمنع نداءين متزامنين لنفس المحاولة
+  select * into v_battle from public.battles where id = p_battle_id for update;
+  if not found then
+    raise exception 'battle_not_found';
+  end if;
+  if v_battle.player1_id is distinct from v_uid then
+    raise exception 'not_your_battle';
+  end if;
+  if v_battle.type is distinct from 'solo' then
+    raise exception 'not_a_solo_battle';
+  end if;
+
+  select count(*)::int into v_total_q
+  from public.file_questions
+  where file_id = v_battle.file_id;
+
+  if v_total_q = 0 then
+    raise exception 'file_has_no_questions';
+  end if;
+
+  -- ── إدخال متكرر: رجّع نفس النتيجة من غير أي مكافأة زيادة ──────────────
+  if v_battle.status = 'completed' then
+    select (count(*) filter (where is_correct))::int into v_correct
+    from public.battle_answers where battle_id = p_battle_id;
+
+    return jsonb_build_object(
+      'correct_count',   v_correct,
+      'total_questions', v_total_q,
+      'passed',          (v_correct * 2) >= v_total_q,
+      'xp_earned',       v_battle.player1_xp,
+      'coins_earned',    coalesce((
+        select ch.coins_earned from public.coins_history ch
+        where ch.source_type = 'solo' and ch.source_id = p_battle_id
+      ), 0)
+    );
+  end if;
+
+  if v_battle.status is distinct from 'in_progress' then
+    raise exception 'battle_not_active';
+  end if;
+
+  -- ── 1. الأسئلة اللي ملهاش صف = timeout ─────────────────────────────────
+  insert into public.battle_answers
+    (battle_id, user_id, question_id, chosen_answer, time_taken, is_correct)
+  select p_battle_id, v_uid, fq.question_id, null, q."time", false
+  from public.file_questions fq
+  join public.questions q on q.id = fq.question_id
+  where fq.file_id = v_battle.file_id
+    and not exists (
+      select 1 from public.battle_answers ba
+      where ba.battle_id = p_battle_id
+        and ba.question_id = fq.question_id
+    )
+  on conflict (battle_id, question_id) do nothing;
+
+  -- ── 2. الحساب ─────────────────────────────────────────────────────────
+  select (count(*) filter (where is_correct))::int into v_correct
+  from public.battle_answers where battle_id = p_battle_id;
+
+  -- XP = مجموع الثواني الفاضلة في الأسئلة الصح
+  select coalesce(sum(q."time" - ba.time_taken), 0)::int into v_xp
+  from public.battle_answers ba
+  join public.questions q on q.id = ba.question_id
+  where ba.battle_id = p_battle_id
+    and ba.is_correct;
+
+  v_passed := (v_correct * 2) >= v_total_q;
+
+  -- ── 3. أول مرة ولا إعادة ──────────────────────────────────────────────
+  select exists (
+    select 1 from public.user_file_progress
+    where user_id = v_uid and file_id = v_battle.file_id
+  ) into v_first_time;
+
+  -- TODO(business): نسبة الـ XP في الإعادة. النص placeholder مؤقت.
+  v_xp_awarded := case when v_first_time then v_xp else (v_xp / 2) end;
+
+  -- TODO(business): أرقام الـ coins. صفر لحد ما تتحدد.
+  v_coins := 0;
+
+  -- ── 4. الكتابة ────────────────────────────────────────────────────────
+  update public.battles
+     set player1_xp = v_xp_awarded,
+         total_xp   = v_xp_awarded,
+         status     = 'completed'
+   where id = p_battle_id;
+
+  insert into public.xp_history (user_id, source_type, source_id, xp_earned)
+  values (v_uid, 'solo', p_battle_id, v_xp_awarded);
+
+  if v_coins > 0 then
+    insert into public.coins_history (user_id, source_type, source_id, coins_earned)
+    values (v_uid, 'solo', p_battle_id, v_coins);
+  end if;
+
+  update public.users
+     set xp    = coalesce(xp, 0)    + v_xp_awarded,
+         coins = coalesce(coins, 0) + v_coins
+   where id = v_uid;
+
+  if v_passed then
+    insert into public.user_file_progress (user_id, file_id)
+    values (v_uid, v_battle.file_id)
+    on conflict do nothing;
+  end if;
+
+  return jsonb_build_object(
+    'correct_count',   v_correct,
+    'total_questions', v_total_q,
+    'passed',          v_passed,
+    'xp_earned',       v_xp_awarded,
+    'coins_earned',    v_coins
+  );
+end;
+$$;
+
+revoke all on function public.finish_battle(uuid) from public;
+grant execute on function public.finish_battle(uuid) to authenticated;
+
+
+-- =============================================================================
+-- SCHEDULED JOB (pg_cron)
+-- بيقفل المحاولات اللي صاحبها سابها من غير finish_battle.
+-- migrations/0012 — إعادة التشغيل آمنة.
+-- =============================================================================
+
+select cron.unschedule(jobid)
+from cron.job
+where jobname = 'expire-stale-battles';
+
+select cron.schedule(
+  'expire-stale-battles',
+  '*/15 * * * *',
+  $$
+  update public.battles
+     set status = 'expired'
+   where status = 'in_progress'
+     and created_at < now() - interval '1 hour';
+  $$
+);
+
+
 -- PENDING (لسه ما اتعملتش — مش جزء من السكيما، ومش هتتكتب هنا لما تتعمل)
 -- =============================================================================
 
@@ -498,6 +816,4 @@ create index coins_history_user_id_idx   on public.coins_history (user_id);
 --
 -- 2. UserStatus في Dart: شيل 'banned' وخليها 'active'/'deleted'.
 --
--- 3. دالة الـ RPC اللي بتقفل محاولة السولو (docs/battle-decisions.md §3).
---
--- 4. الفجوات المسجّلة في README §8.
+-- 3. الفجوات المسجّلة في README §8.
