@@ -100,7 +100,7 @@
 |---|---|---|
 | `start_battle(p_file_id)` | ملف | `battle_id` |
 | `answer_question(p_battle_id, p_question_id, p_chosen_key, p_time_taken)` | سؤال + اختيار | `is_correct`, `correct_key`, `time_taken` |
-| `finish_battle(p_battle_id)` | المحاولة | `correct_count`, `total_questions`, `passed`, `xp_earned`, `coins_earned` |
+| `finish_battle(p_battle_id)` | المحاولة | `correct_count`, `total_questions`, `passed`, `xp_performance`, `xp_earned`, `coins_earned` |
 
 **المسار:** `start_battle` → `answer_question` × عدد الأسئلة → `finish_battle`.
 
@@ -116,12 +116,15 @@
 - `finish_battle` بتاخد قفل `for update` — نداءين متزامنين لنفس المحاولة ما بيحصلوش.
 - النداء المتكرر آمن: `answer_question` بترجّع النتيجة المسجلة، و `finish_battle` بترجّع النتيجة القديمة من غير مكافأة زيادة.
 - الـ timeout مش بيتبعت من العميل: أي سؤال في الملف مالوش صف في `battle_answers`، `finish_battle` بتكتبه `chosen_answer = null` و `is_correct = false`.
+- `time_taken` جاي من العميل، بس `answer_question` بتحسب وقتها هي كمان من `answered_at` (`migrations/0015`) وبتستخدمه لو رقم العميل أقل بفارق أكبر من 5 ثواني.
 
 ### الأرقام المؤقتة
 
-`finish_battle` فيها `TODO(business)`:
-- نسبة الـ XP في الإعادة → مؤقتاً النص
-- الـ coins → صفر لحد ما تتحدد
+مفيش. الأرقام كلها محسومة (`docs/battle-decisions.md`):
+
+- XP المكافأة = الفرق عن `best_xp` (مش نسبة ثابتة).
+- كوينز السولو = سلّم 10 / 15 / 25 لكل ملف.
+- البوس لسه مش مبني — أرقامه (30 / 10) مسجّلة للمرحلة الجاية.
 
 ---
 
@@ -145,19 +148,40 @@
 
 ## 7. السجلات (ledgers) — القاعدة
 
-`unique (source_type, source_id)` على `xp_history` و `coins_history` (`migrations/0005`).
+`unique (user_id, source_type, source_id)` على `xp_history` و `coins_history` (`migrations/0014`).
 
-معناها: **نفس المحاولة ما بتتحسبش مرتين.** أي retry على نفس `source_id` بيترفض.
+معناها: **نفس الإنجاز بيتحسب مرة واحدة لكل لاعب.** أي retry على نفس `source_id` بيترفض.
 
-وما بتمنعش الإعادة: كل إعادة لعب صف `battles` جديد، يعني `source_id` جديد.
+**ليه `user_id` في المفتاح؟** لأن الكوينز مربوطة بالملف (`source_id = file_id`)، والملف الواحد بيلعبه كل الطلبة. من غير `user_id`، أول لاعب ياخد كوينز الملف وأي حد تاني بيتحطم على الـ unique.
+
+### `xp_history` — صف لكل محاولة
 
 ```
 source_type = 'solo' | 'friend' | 'boss'
-source_id   = battles.id   (solo / friend)
-              boss_attempts.id  (boss)
+source_id   = battles.id         (solo / friend)
+              boss_attempts.id   (boss)
 ```
 
-⛔ اللي كان قبل كده: مفيش أي قيد، وأي retry في السيرفر كان بيضاعف الـ XP بصمت. القيد اتضاف 2026-12-07.
+كل إعادة = صف `battles` جديد = `source_id` جديد → مسموح لها XP.
+والمكافأة نفسها هي الفرق عن `best_xp`، ممكن تكون صفر — والصف بيتكتب برضه.
+
+### `coins_history` — صف لكل إنجاز
+
+```
+source_type = 'solo_pass' | 'solo_good' | 'solo_perfect' | 'boss_win' | 'boss_loss'
+source_id   = files.id    (solo_*)
+              bosses.id   (boss_*)
+```
+
+| النوع | الشرط | الكوينز |
+|---|---|---|
+| `solo_pass` | ≥ 50% | 10 |
+| `solo_good` | ≥ 80% | 15 |
+| `solo_perfect` | 100% | 25 |
+| `boss_win` | — | 30 |
+| `boss_loss` | — | 10 |
+
+⛔ اللي كان قبل كده: مفيش أي قيد، وأي retry في السيرفر كان بيضاعف الـ XP بصمت. القيد اتضاف 2026-12-07، واتعدّل ليشمل `user_id` لما الكوينز اتربطت بالملف.
 
 ---
 
@@ -192,6 +216,11 @@ source_id   = battles.id   (solo / friend)
 | 10 | دالة `answer_question` | `migrations/0010` | ✅ متشغّل 2026-12-07 |
 | 11 | دالة `finish_battle` | `migrations/0011` | ✅ متشغّل 2026-12-07 |
 | 12 | مهمة `expire-stale-battles` (pg_cron) | `migrations/0012` | ✅ متشغّل 2026-12-07 |
+| 13 | `best_xp` + `completed_at` nullable في `user_file_progress` | `migrations/0013` | ✅ متشغّل 2026-12-07 |
+| 14 | `unique (user_id, source_type, source_id)` بدل المفتاح القديم | `migrations/0014` | ✅ متشغّل 2026-12-07 |
+| 15 | `battle_answers.answered_at` | `migrations/0015` | ✅ متشغّل 2026-12-07 |
+| 16 | `answer_question` v2 — تحقق من الوقت | `migrations/0016` | ✅ متشغّل 2026-12-07 |
+| 17 | `finish_battle` v2 — XP بالفرق + سلّم الكوينز | `migrations/0017` | ✅ متشغّل 2026-12-07 |
 
 الـ baseline اتحدّث بعدهم، فهو بيعكس الواقع الحالي. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
 

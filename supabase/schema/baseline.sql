@@ -186,6 +186,7 @@ create table public.battle_answers (
   chosen_answer text,
   time_taken    integer,
   is_correct    boolean,
+  answered_at   timestamptz not null default now(),
   constraint battle_answers_battle_question_unique unique (battle_id, question_id)
 );
 
@@ -210,16 +211,22 @@ create table public.boss_attempts (
   created_at       timestamptz default now()
 );
 
--- PK مركّب: اليوزر ما يقدرش يكمّل نفس الملف مرتين في السجل.
+-- PK مركّب: صف واحد لكل (يوزر، ملف).
 -- الكتابة من السيرفر بس (مفيش INSERT grant على العميل).
 -- user_id → restrict: صفوف users عمرها ما بتتمسح، فلو حد حاول يمسح واحد عنده
 --   تقدم، الداتابيز ترفض بدل ما تمسح البيانات بصمت (migrations/0004).
 -- file_id → cascade: لو الملف نفسه اتمسح، التقدم المرتبط بيه مالوش معنى.
+--
+-- الصف بيتعمل مع *أي* محاولة (حتى الساقطة) عشان best_xp يتسجل (migrations/0013).
+-- completed_at: null = حاول بس لسه ما عدّاش. بيتكتب أول مرة يعدّي،
+--   وده اللي بيفتح البوس. مش default عشان كده.
 create table public.user_file_progress (
   user_id      uuid not null references public.users (id) on delete restrict,
   file_id      uuid not null references public.files (id) on delete cascade,
-  completed_at timestamptz not null default now(),
-  primary key (user_id, file_id)
+  best_xp      integer not null default 0,
+  completed_at timestamptz,
+  primary key (user_id, file_id),
+  constraint user_file_progress_best_xp_check check (best_xp >= 0)
 );
 
 
@@ -263,10 +270,18 @@ create table public.user_purchases (
 -- ---------------------------------------------------------------------------
 -- LEDGER TABLES (سجلات المكافآت — صف واحد لكل مكافأة، السيرفر بس بيكتب)
 --
--- unique (source_type, source_id) = نفس المحاولة ما بتتحسبش مرتين (migrations/0005).
---   مش بيمنع الإعادة: كل إعادة صف battles جديد، يعني source_id جديد.
---   source_type: 'solo' | 'friend' | 'boss'
---   source_id:   battles.id لو solo/friend · boss_attempts.id لو boss
+-- unique (user_id, source_type, source_id) = نفس الإنجاز بيتحسب مرة واحدة
+--   لكل لاعب (migrations/0014). مفتاح اللاعبين ضروري لأن الكوينز مربوطة
+--   بالملف (source_id = file_id)، وأكتر من لاعب بيلعبوا نفس الملف.
+--
+-- xp_history:    صف لكل محاولة. الشرط مش بيمنع الإعادة — كل إعادة
+--                صف battles جديد، يعني source_id جديد.
+--                source_type: 'solo' | 'friend' | 'boss'
+--                source_id:   battles.id لو solo/friend · boss_attempts.id لو boss
+--
+-- coins_history: صف لكل إنجاز، مش لكل محاولة.
+--                source_type: 'solo_pass' | 'solo_good' | 'solo_perfect' | 'boss_win' | 'boss_loss'
+--                source_id:   files.id لو solo_* · bosses.id لو boss_*
 -- ---------------------------------------------------------------------------
 
 create table public.xp_history (
@@ -276,7 +291,7 @@ create table public.xp_history (
   source_id   uuid,
   xp_earned   integer,
   created_at  timestamptz default now(),
-  constraint xp_history_source_unique unique (source_type, source_id)
+  constraint xp_history_user_source_unique unique (user_id, source_type, source_id)
 );
 
 create table public.coins_history (
@@ -286,7 +301,7 @@ create table public.coins_history (
   source_id    uuid,
   coins_earned integer,
   earned_at    timestamptz default now(),
-  constraint coins_history_source_unique unique (source_type, source_id)
+  constraint coins_history_user_source_unique unique (user_id, source_type, source_id)
 );
 
 
@@ -568,13 +583,18 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_uid        uuid := auth.uid();
-  v_battle     public.battles%rowtype;
-  v_existing   public.battle_answers%rowtype;
-  v_answer     text;
-  v_limit      integer;
-  v_time_taken integer;
-  v_is_correct boolean;
+  v_uid            uuid := auth.uid();
+  v_battle         public.battles%rowtype;
+  v_existing       public.battle_answers%rowtype;
+  v_answer         text;
+  v_limit          integer;
+  v_prev_at        timestamptz;
+  v_server_elapsed integer;
+  v_time_taken     integer;
+  v_is_correct     boolean;
+
+  -- هامش التسامح بين وقت العميل ووقت السيرفر (شبكة + أنيميشن).
+  c_tolerance constant integer := 5;
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
@@ -622,8 +642,22 @@ begin
     );
   end if;
 
-  -- الوقت المحسوب هو اللي بينزل الداتابيز، مش اللي العميل بعته
+  -- ── التحقق من الوقت ────────────────────────────────────────────────────
+  select max(answered_at) into v_prev_at
+  from public.battle_answers
+  where battle_id = p_battle_id;
+
+  v_server_elapsed := greatest(
+    extract(epoch from (now() - coalesce(v_prev_at, v_battle.created_at)))::int,
+    0
+  );
+
   v_time_taken := least(greatest(coalesce(p_time_taken, 0), 0), v_limit);
+
+  -- رقم أقل من الواقع بفارق كبير = مش منطقي
+  if v_time_taken < v_server_elapsed - c_tolerance then
+    v_time_taken := least(v_server_elapsed, v_limit);
+  end if;
 
   -- مفتاح مش من الاختيارات = غلط، مش خطأ في الدالة
   v_is_correct := (p_chosen_key is not null and p_chosen_key = v_answer);
@@ -653,15 +687,20 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_uid         uuid := auth.uid();
-  v_battle      public.battles%rowtype;
-  v_total_q     integer;
-  v_correct     integer;
-  v_xp          integer;
-  v_xp_awarded  integer;
-  v_coins       integer := 0;
-  v_first_time  boolean;
-  v_passed      boolean;
+  v_uid          uuid := auth.uid();
+  v_battle       public.battles%rowtype;
+  v_total_q      integer;
+  v_correct      integer;
+  v_xp_perf      integer;
+  v_xp_reward    integer;
+  v_best_xp      integer;
+  v_passed       boolean;
+  v_coins        integer := 0;
+  v_inserted     integer;
+
+  c_coin_pass    constant integer := 10;
+  c_coin_good    constant integer := 15;
+  c_coin_perfect constant integer := 25;
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
@@ -687,19 +726,29 @@ begin
     raise exception 'file_has_no_questions';
   end if;
 
-  -- ── إدخال متكرر: رجّع نفس النتيجة من غير أي مكافأة زيادة ──────────────
+  -- ── إدخال متكرر: رجّع النتيجة المخزنة من غير أي مكافأة زيادة ───────────
   if v_battle.status = 'completed' then
     select (count(*) filter (where is_correct))::int into v_correct
     from public.battle_answers where battle_id = p_battle_id;
 
+    -- ملحوظة: الكوينز بقت مربوطة بالملف مش بالمحاولة، فمفيش طريقة نعرف
+    -- الحصة اللي المحاولة دي بالذات كسبتها. بنرجّع إجمالي اللاعب على الملف.
     return jsonb_build_object(
       'correct_count',   v_correct,
       'total_questions', v_total_q,
       'passed',          (v_correct * 2) >= v_total_q,
-      'xp_earned',       v_battle.player1_xp,
+      'xp_performance',  v_battle.player1_xp,
+      'xp_earned',       coalesce((
+        select xh.xp_earned from public.xp_history xh
+        where xh.user_id = v_uid
+          and xh.source_type = 'solo'
+          and xh.source_id = p_battle_id
+      ), 0),
       'coins_earned',    coalesce((
-        select ch.coins_earned from public.coins_history ch
-        where ch.source_type = 'solo' and ch.source_id = p_battle_id
+        select sum(ch.coins_earned) from public.coins_history ch
+        where ch.user_id = v_uid
+          and ch.source_type in ('solo_pass', 'solo_good', 'solo_perfect')
+          and ch.source_id = v_battle.file_id
       ), 0)
     );
   end if;
@@ -722,12 +771,12 @@ begin
     )
   on conflict (battle_id, question_id) do nothing;
 
-  -- ── 2. الحساب ─────────────────────────────────────────────────────────
+  -- ── 2. الأداء ──────────────────────────────────────────────────────────
   select (count(*) filter (where is_correct))::int into v_correct
   from public.battle_answers where battle_id = p_battle_id;
 
-  -- XP = مجموع الثواني الفاضلة في الأسئلة الصح
-  select coalesce(sum(q."time" - ba.time_taken), 0)::int into v_xp
+  -- XP الأداء = مجموع الثواني الفاضلة في الأسئلة الصح
+  select coalesce(sum(q."time" - ba.time_taken), 0)::int into v_xp_perf
   from public.battle_answers ba
   join public.questions q on q.id = ba.question_id
   where ba.battle_id = p_battle_id
@@ -735,49 +784,87 @@ begin
 
   v_passed := (v_correct * 2) >= v_total_q;
 
-  -- ── 3. أول مرة ولا إعادة ──────────────────────────────────────────────
-  select exists (
-    select 1 from public.user_file_progress
-    where user_id = v_uid and file_id = v_battle.file_id
-  ) into v_first_time;
+  -- ── 3. المكافأة = الفرق عن أحسن أداء سابق ──────────────────────────────
+  v_best_xp := coalesce((
+    select ufp.best_xp from public.user_file_progress ufp
+    where ufp.user_id = v_uid and ufp.file_id = v_battle.file_id
+  ), 0);
 
-  -- TODO(business): نسبة الـ XP في الإعادة. النص placeholder مؤقت.
-  v_xp_awarded := case when v_first_time then v_xp else (v_xp / 2) end;
+  v_xp_reward := greatest(v_xp_perf - v_best_xp, 0);
 
-  -- TODO(business): أرقام الـ coins. صفر لحد ما تتحدد.
-  v_coins := 0;
-
-  -- ── 4. الكتابة ────────────────────────────────────────────────────────
+  -- ── 4. battles (الأداء الخام) ──────────────────────────────────────────
   update public.battles
-     set player1_xp = v_xp_awarded,
-         total_xp   = v_xp_awarded,
+     set player1_xp = v_xp_perf,
+         total_xp   = v_xp_perf,
          status     = 'completed'
    where id = p_battle_id;
 
+  -- ── 5. xp_history + users.xp ───────────────────────────────────────────
+  -- بيتكتب صف دايماً، حتى لو المكافأة صفر: كل محاولة ليها صف واحد بالظبط.
   insert into public.xp_history (user_id, source_type, source_id, xp_earned)
-  values (v_uid, 'solo', p_battle_id, v_xp_awarded);
-
-  if v_coins > 0 then
-    insert into public.coins_history (user_id, source_type, source_id, coins_earned)
-    values (v_uid, 'solo', p_battle_id, v_coins);
-  end if;
+  values (v_uid, 'solo', p_battle_id, v_xp_reward);
 
   update public.users
-     set xp    = coalesce(xp, 0)    + v_xp_awarded,
-         coins = coalesce(coins, 0) + v_coins
+     set xp = coalesce(xp, 0) + v_xp_reward
    where id = v_uid;
 
+  -- ── 6. كوينز السولو: سلّم 3 درجات، كل درجة مرة واحدة لكل ملف ──────────
   if v_passed then
-    insert into public.user_file_progress (user_id, file_id)
-    values (v_uid, v_battle.file_id)
-    on conflict do nothing;
+    insert into public.coins_history (user_id, source_type, source_id, coins_earned)
+    values (v_uid, 'solo_pass', v_battle.file_id, c_coin_pass)
+    on conflict (user_id, source_type, source_id) do nothing
+    returning coins_earned into v_inserted;
+
+    v_coins := v_coins + coalesce(v_inserted, 0);
   end if;
+
+  if v_correct * 10 >= v_total_q * 8 then
+    insert into public.coins_history (user_id, source_type, source_id, coins_earned)
+    values (v_uid, 'solo_good', v_battle.file_id, c_coin_good)
+    on conflict (user_id, source_type, source_id) do nothing
+    returning coins_earned into v_inserted;
+
+    v_coins := v_coins + coalesce(v_inserted, 0);
+  end if;
+
+  if v_correct = v_total_q then
+    insert into public.coins_history (user_id, source_type, source_id, coins_earned)
+    values (v_uid, 'solo_perfect', v_battle.file_id, c_coin_perfect)
+    on conflict (user_id, source_type, source_id) do nothing
+    returning coins_earned into v_inserted;
+
+    v_coins := v_coins + coalesce(v_inserted, 0);
+  end if;
+
+  if v_coins > 0 then
+    update public.users
+       set coins = coalesce(coins, 0) + v_coins
+     where id = v_uid;
+  end if;
+
+  -- ── 7. ملف التقدم ──────────────────────────────────────────────────────
+  -- بيتعمل مع أي محاولة. completed_at بيتكتب بس أول مرة تعدّي
+  -- (وده اللي بيفتح البوس).
+  insert into public.user_file_progress (user_id, file_id, best_xp, completed_at)
+  values (
+    v_uid,
+    v_battle.file_id,
+    v_xp_perf,
+    case when v_passed then now() else null end
+  )
+  on conflict (user_id, file_id) do update
+    set best_xp = greatest(public.user_file_progress.best_xp, excluded.best_xp),
+        completed_at = coalesce(
+          public.user_file_progress.completed_at,
+          excluded.completed_at
+        );
 
   return jsonb_build_object(
     'correct_count',   v_correct,
     'total_questions', v_total_q,
     'passed',          v_passed,
-    'xp_earned',       v_xp_awarded,
+    'xp_performance',  v_xp_perf,
+    'xp_earned',       v_xp_reward,
     'coins_earned',    v_coins
   );
 end;
