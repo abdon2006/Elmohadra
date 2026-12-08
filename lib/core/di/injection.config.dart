@@ -47,6 +47,22 @@ import '../../features/auth/presentation/blocs/SignUp%20Bloc/bloc/sign_up_bloc.d
     as _i128;
 import '../../features/auth/presentation/blocs/signup_cubit/signup_cubit.dart'
     as _i578;
+import '../../features/battle/solo/data/datasources/solo_battle_datasource.dart'
+    as _i373;
+import '../../features/battle/solo/data/datasources/solo_battle_datasource_impl.dart'
+    as _i488;
+import '../../features/battle/solo/data/repositories/solo_battle_repository_impl.dart'
+    as _i508;
+import '../../features/battle/solo/domain/repositories/solo_battle_repository.dart'
+    as _i315;
+import '../../features/battle/solo/domain/usecases/answer_question_usecase.dart'
+    as _i124;
+import '../../features/battle/solo/domain/usecases/finish_battle_usecase.dart'
+    as _i569;
+import '../../features/battle/solo/domain/usecases/start_battle_usecase.dart'
+    as _i135;
+import '../../features/battle/solo/presentation/bloc/solo_battle_bloc.dart'
+    as _i704;
 import '../../features/chapters/data/datasources/chapter_datasource.dart'
     as _i418;
 import '../../features/chapters/data/datasources/chapter_datasource_impl.dart'
@@ -79,6 +95,16 @@ import '../../features/files/domain/repositories/file_repository.dart' as _i563;
 import '../../features/files/domain/usecases/get_chapter_details_usecase.dart'
     as _i516;
 import '../../features/files/presentation/bloc/file_bloc.dart' as _i472;
+import '../../features/questions/data/datasources/questions_datasource.dart'
+    as _i258;
+import '../../features/questions/data/datasources/questions_datasource_impl.dart'
+    as _i836;
+import '../../features/questions/data/repositories/questions_repository_impl.dart'
+    as _i416;
+import '../../features/questions/domain/repositories/questions_repository.dart'
+    as _i358;
+import '../../features/questions/domain/usecases/get_file_questions_usecase.dart'
+    as _i604;
 import '../../features/subjects/data/datasources/subject_datasource.dart'
     as _i765;
 import '../../features/subjects/data/datasources/subject_datasource_impl.dart'
@@ -108,6 +134,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i578.SignupCubit>(() => _i578.SignupCubit());
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
+    gh.lazySingleton<_i373.SoloBattleDatasource>(
+      () => _i488.SoloBattleDatasourceImpl(
+        supabaseClient: gh<_i454.SupabaseClient>(),
+      ),
+    );
     gh.lazySingleton<_i765.SubjectDatasource>(
       () => _i646.SubjectDatasourceImpl(
         supabaseClient: gh<_i454.SupabaseClient>(),
@@ -123,6 +154,11 @@ extension GetItInjectableX on _i174.GetIt {
         supabaseClient: gh<_i454.SupabaseClient>(),
       ),
     );
+    gh.lazySingleton<_i315.SoloBattleRepository>(
+      () => _i508.SoloBattleRepositoryImpl(
+        soloBattleDatasource: gh<_i373.SoloBattleDatasource>(),
+      ),
+    );
     gh.lazySingleton<_i1057.CharacterRepository>(
       () => _i51.CharacterRepositoryImpl(
         characterDatasource: gh<_i736.CharacterDatasource>(),
@@ -133,6 +169,11 @@ extension GetItInjectableX on _i174.GetIt {
         chapterDatasource: gh<_i418.ChapterDatasource>(),
       ),
     );
+    gh.lazySingleton<_i258.QuestionDatasource>(
+      () => _i836.QuestionsDatasourceImpl(
+        supabaseClient: gh<_i454.SupabaseClient>(),
+      ),
+    );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i123.AuthRemoteDataSourceImpl(
         supabaseClient: gh<_i454.SupabaseClient>(),
@@ -141,6 +182,21 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i463.FileDatasource>(
       () =>
           _i1002.FileDatasourceImpl(supabaseClient: gh<_i454.SupabaseClient>()),
+    );
+    gh.factory<_i124.AnswerQuestionUsecase>(
+      () => _i124.AnswerQuestionUsecase(
+        soloBattleRepository: gh<_i315.SoloBattleRepository>(),
+      ),
+    );
+    gh.factory<_i569.FinishBattleUsecase>(
+      () => _i569.FinishBattleUsecase(
+        soloBattleRepository: gh<_i315.SoloBattleRepository>(),
+      ),
+    );
+    gh.factory<_i135.StartBattleUsecase>(
+      () => _i135.StartBattleUsecase(
+        soloBattleRepository: gh<_i315.SoloBattleRepository>(),
+      ),
     );
     gh.lazySingleton<_i960.LocaleCubit>(
       () => _i960.LocaleCubit(gh<_i460.SharedPreferences>()),
@@ -163,6 +219,11 @@ extension GetItInjectableX on _i174.GetIt {
         characterRepository: gh<_i1057.CharacterRepository>(),
       ),
     );
+    gh.lazySingleton<_i358.QuestionsRepository>(
+      () => _i416.QuestionsRepositoryImpl(
+        questionDatasource: gh<_i258.QuestionDatasource>(),
+      ),
+    );
     gh.lazySingleton<_i204.CharacterBloc>(
       () => _i204.CharacterBloc(
         getCharactersUsecase: gh<_i951.GetCharactersUsecase>(),
@@ -171,6 +232,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i170.GetChaptersUsecase>(
       () => _i170.GetChaptersUsecase(
         chapterRepository: gh<_i97.ChapterRepository>(),
+      ),
+    );
+    gh.factory<_i604.GetQuestionsUsecase>(
+      () => _i604.GetQuestionsUsecase(
+        questionsRepository: gh<_i358.QuestionsRepository>(),
       ),
     );
     gh.lazySingleton<_i787.AuthRepository>(
@@ -186,9 +252,17 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i333.ChapterBloc(getChaptersUsecase: gh<_i170.GetChaptersUsecase>()),
     );
-    gh.lazySingleton<_i93.SubjectBloc>(
+    gh.factory<_i93.SubjectBloc>(
       () =>
           _i93.SubjectBloc(getSubjectsUsecase: gh<_i464.GetSubjectsUsecase>()),
+    );
+    gh.factory<_i704.SoloBattleBloc>(
+      () => _i704.SoloBattleBloc(
+        getQuestionsUsecase: gh<_i604.GetQuestionsUsecase>(),
+        startBattleUsecase: gh<_i135.StartBattleUsecase>(),
+        answerQuestionUsecase: gh<_i124.AnswerQuestionUsecase>(),
+        finishBattleUsecase: gh<_i569.FinishBattleUsecase>(),
+      ),
     );
     gh.factory<_i516.GetChapterDetailsUsecase>(
       () => _i516.GetChapterDetailsUsecase(
