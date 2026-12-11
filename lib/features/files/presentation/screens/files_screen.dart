@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/errors/app_error_mapper.dart';
+import 'package:elmohadra/core/routing/app_routes.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_animated_entry.dart';
@@ -15,6 +16,7 @@ import 'package:elmohadra/features/files/presentation/widgets/file_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class FilesScreen extends StatefulWidget {
@@ -140,8 +142,10 @@ class _FilesScreenState extends State<FilesScreen> {
                   child: FileCard(
                     file: file,
                     index: i + 1,
-                    // TODO(you): open the battle of this file.
-                    onTap: () {},
+                    onTap: () => context.pushNamed(
+                      AppRoutes.soloBattle,
+                      pathParameters: {'fileId': file.id},
+                    ),
                   ),
                 );
               },

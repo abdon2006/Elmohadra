@@ -15,8 +15,15 @@ import 'package:elmohadra/features/auth/presentation/screens/new_password_screen
 import 'package:elmohadra/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/signup_screens/sign_up_screen.dart';
+import 'package:elmohadra/features/battle/solo/domain/usecases/answer_question_usecase.dart';
+import 'package:elmohadra/features/battle/solo/domain/usecases/finish_battle_usecase.dart';
+import 'package:elmohadra/features/battle/solo/domain/usecases/start_battle_usecase.dart';
+import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_bloc.dart';
+import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_events.dart';
+import 'package:elmohadra/features/battle/solo/presentation/screens/solo_battle_screen.dart';
 import 'package:elmohadra/features/chapters/presentation/screens/chapters_screen.dart';
 import 'package:elmohadra/features/files/presentation/screens/files_screen.dart';
+import 'package:elmohadra/features/questions/domain/usecases/get_file_questions_usecase.dart';
 import 'package:elmohadra/features/subjects/presentation/screens/subjects_screen.dart';
 import 'package:elmohadra/features/user/presentation/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
@@ -113,6 +120,26 @@ GoRouter appRouter(AuthNotifier authNotifier) {
         ],
       ),
 
+      GoRoute(
+        path: AppRoutes.soloBattle,
+        name: AppRoutes.soloBattle,
+        pageBuilder: (context, state) {
+          final fileId = state.pathParameters['fileId'] ?? '';
+          return buildPageTransition(
+            context: context,
+            state: state,
+            child: BlocProvider<SoloBattleBloc>(
+              create: (_) => SoloBattleBloc(
+                getQuestionsUsecase: getIt<GetQuestionsUsecase>(),
+                startBattleUsecase: getIt<StartBattleUsecase>(),
+                answerQuestionUsecase: getIt<AnswerQuestionUsecase>(),
+                finishBattleUsecase: getIt<FinishBattleUsecase>(),
+              )..add(LoadQuestions(fileId: fileId)),
+              child: SoloBattleScreen(fileId: fileId),
+            ),
+          );
+        },
+      ),
       GoRoute(
         path: AppRoutes.signin,
         name: AppRoutes.signin,
