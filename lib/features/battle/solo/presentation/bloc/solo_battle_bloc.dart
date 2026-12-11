@@ -53,7 +53,8 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
     };
     onStart() => (event, emit) async {
       emit(BattleStarting());
-      final res = await startBattleUsecase(event.fileId);
+      await Future.delayed(const Duration(milliseconds: 1200));
+      final res = await startBattleUsecase(_fileId);
       res.fold((l) => emit(BattleStartFailed(failure: l)), (r) {
         _battleId = r;
         _stopwatch
