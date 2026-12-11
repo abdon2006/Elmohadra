@@ -194,5 +194,25 @@
     "name_min": "Name must be at least 3 characters",
     "university_min": "University name must be at least 3 characters",
     "password_mismatch": "Passwords do not match"
+  },
+  "battle": {
+    "brief": {
+      "questions_count": "Questions Count",
+      "rules_title": "Battle Rules",
+      "rule_full": "The Battle is {count} questions",
+      "rule_timed": "every Question Have a 30 seconds",
+      "rule_answers": "the answer is Final",
+      "rule_pass": "you must pass the half of the questions",
+      "verified": "Questions is Verified",
+      "start": "Start",
+      "with_friend": "Start With Friend"
+    },
+    "question": {
+      "progress": "{current} / {total}",
+      "next": "Next",
+      "timeout": "Timeout",
+      "correct": "Right Answer",
+      "wrong": "Wrong Answer"
+    }
   }
 }

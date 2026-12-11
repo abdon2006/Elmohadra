@@ -194,5 +194,25 @@
   "retry": "حاول تاني",
   "characters": {
     "empty": "مفيش شخصيات متاحة دلوقتي"
+  },
+  "battle": {
+    "brief": {
+      "questions_count": "عدد الأسئلة",
+      "rules_title": "قواعد المعركة",
+      "rule_full": "الباتل {count} أسألة",
+      "rule_timed": "كل سؤال 30 ثانية",
+      "rule_answers": "تأكد من الإجابة قبل ما تختارها",
+      "rule_pass": "لازم تعدي نص الأسألة صح عشان تعدي",
+      "verified": "أسئلة معتمدة",
+      "start": "ابدأ المعركة",
+      "with_friend": "العب مع صديق"
+    },
+    "question": {
+      "progress": "{current} / {total}",
+      "next": "التالي",
+      "timeout": "الوقت خلص",
+      "correct": "إجابة صحيحة",
+      "wrong": "إجابة غلط"
+    }
   }
 }

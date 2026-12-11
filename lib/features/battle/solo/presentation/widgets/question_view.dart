@@ -1,0 +1,367 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/theme/app_colors.dart';
+import 'package:elmohadra/core/theme/app_duration.dart';
+import 'package:elmohadra/core/theme/app_radius.dart';
+import 'package:elmohadra/core/theme/app_spacing.dart';
+import 'package:elmohadra/core/theme/app_typography.dart';
+import 'package:elmohadra/core/widgets/app_button.dart';
+import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_bloc.dart';
+import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_states.dart';
+import 'package:elmohadra/features/questions/domain/entities/choice_entity.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hugeicons/hugeicons.dart';
+
+enum _ChoiceVisual { idle, selected, correct, wrong }
+
+class QuestionView extends StatelessWidget {
+  final String question;
+  final List<ChoiceEntity> choices;
+  final int index;
+  final int total;
+  final int remaining;
+  final int duration;
+  final String? chosenKey;
+  final String? correctKey;
+  final bool isSubmitting;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onNext;
+
+  const QuestionView({
+    super.key,
+    required this.question,
+    required this.choices,
+    required this.index,
+    required this.total,
+    required this.remaining,
+    required this.duration,
+    required this.chosenKey,
+    required this.correctKey,
+    required this.isSubmitting,
+    required this.onSelect,
+    required this.onNext,
+  });
+
+  // variable that discover is the response of the answer is returned or not
+  bool get _isRevealing => correctKey != null;
+
+  _ChoiceVisual _visualFor(String key) {
+    /// if the response returned
+    if (_isRevealing) {
+      if (key == correctKey) return _ChoiceVisual.correct;
+      if (key == chosenKey) return _ChoiceVisual.wrong;
+      return _ChoiceVisual.idle;
+    }
+
+    if (key == chosenKey) return _ChoiceVisual.selected;
+    return _ChoiceVisual.idle;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = _isRevealing || isSubmitting;
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
+        child: Column(
+          children: [
+            SizedBox(height: AppSpacing.sm.h),
+            _Header(
+              index: index,
+              total: total,
+              remaining: remaining,
+              duration: duration,
+            ),
+            SizedBox(height: AppSpacing.md.h),
+            BlocBuilder<SoloBattleBloc, SoloBattleStates>(
+              builder: (_, state) {
+                return Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _QuestionCard(question: question),
+                        SizedBox(height: AppSpacing.md.h),
+                        for (final choice in choices)
+                          _ChoiceTile(
+                            state: state,
+                            choice: choice,
+                            visual: _visualFor(choice.key),
+                            dimmed:
+                                _isRevealing &&
+                                _visualFor(choice.key) == _ChoiceVisual.idle,
+                            onTap: locked ? null : () => onSelect(choice.key),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (_isRevealing) ...[
+              _Verdict(chosenKey: chosenKey, correctKey: correctKey),
+              AppButton(
+                title: 'battle.question.next'.tr(),
+                onTap: onNext,
+                type: AppButtonType.primary,
+                isLoading: false,
+              ),
+            ],
+            SizedBox(height: AppSpacing.md.h),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  final int index;
+  final int total;
+  final int remaining;
+  final int duration;
+
+  const _Header({
+    required this.index,
+    required this.total,
+    required this.remaining,
+    required this.duration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'battle.question.progress'.tr(
+                namedArgs: {'current': '${index + 1}', 'total': '$total'},
+              ),
+              style: AppTypography.screenTitle(context),
+            ),
+            SizedBox(height: AppSpacing.xs.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.lg.r),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0 : (index + 1) / total,
+                minHeight: 5.h,
+                backgroundColor: scheme.onSurface.withValues(alpha: 0.1),
+                valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+              ),
+            ),
+          ],
+        ),
+        _CountdownRing(remaining: remaining, duration: duration),
+      ],
+    );
+  }
+}
+
+class _CountdownRing extends StatelessWidget {
+  final int remaining;
+  final int duration;
+
+  const _CountdownRing({required this.remaining, required this.duration});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = remaining <= 5 ? AppColors.error : AppColors.accent;
+    final value = duration <= 0 ? 0.0 : (remaining / duration).clamp(0.0, 1.0);
+
+    return Container(
+      width: 100.w,
+      height: 100.w,
+      margin: EdgeInsets.symmetric(vertical: AppSpacing.lg.h),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: value,
+              strokeWidth: 8.r,
+              backgroundColor: scheme.onSurface.withValues(alpha: 0.1),
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+          Text(
+            '$remaining',
+            style: AppTypography.statNumber(context)
+                .copyWith(fontSize: 24.sp, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuestionCard extends StatelessWidget {
+  final String question;
+
+  const _QuestionCard({required this.question});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      borderRadius: BorderRadius.circular(AppRadius.md.r),
+      elevation: 2,
+      child: Container(
+        padding: EdgeInsets.all(AppSpacing.md.w),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(question, style: AppTypography.questionText(context)),
+
+            SizedBox(height: AppSpacing.sm.h),
+            Text(
+              "اختار إجابة قبل انتهاء الوقت",
+              style: AppTypography.muted(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  final ChoiceEntity choice;
+  final _ChoiceVisual visual;
+  final bool dimmed;
+  final VoidCallback? onTap;
+  final SoloBattleStates state;
+
+  const _ChoiceTile({
+    required this.choice,
+    required this.visual,
+    required this.dimmed,
+    required this.onTap,
+    required this.state,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final border = switch (visual) {
+      _ChoiceVisual.correct => AppColors.success,
+      _ChoiceVisual.wrong => AppColors.error,
+      _ChoiceVisual.selected => AppColors.accent,
+      _ChoiceVisual.idle => scheme.onSurface.withValues(alpha: 0.45),
+    };
+    final fill = switch (visual) {
+      _ChoiceVisual.correct => AppColors.success.withValues(alpha: 0.12),
+      _ChoiceVisual.wrong => AppColors.error.withValues(alpha: 0.12),
+      _ChoiceVisual.selected => AppColors.accent.withValues(alpha: 0.10),
+      _ChoiceVisual.idle => scheme.surface.withValues(alpha: 0.35),
+    };
+    final badgeFill = switch (visual) {
+      _ChoiceVisual.idle => scheme.outline.withValues(alpha: 0.25),
+      _ => border,
+    };
+    final badgeText = visual == _ChoiceVisual.idle
+        ? scheme.onSurface.withValues(alpha: 0.7)
+        : AppColors.onAccent;
+
+    return AnimatedOpacity(
+      duration: AppDuration.normal,
+      curve: Curves.easeInOut,
+      opacity: dimmed ? 0.4 : 1,
+      child: AnimatedContainer(
+        duration: AppDuration.normal,
+        curve: Curves.easeInOut,
+        margin: EdgeInsets.symmetric(vertical: AppSpacing.sm.h),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(AppRadius.md.r),
+          border: Border.all(color: border, width: 1.5),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.md.r),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm.w,
+                vertical: AppSpacing.sm.h,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36.w,
+                    height: 36.w,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: badgeFill,
+                      borderRadius: BorderRadius.circular(AppRadius.md.r),
+                    ),
+                    child: Text(
+                      choice.key.toUpperCase(),
+                      style: AppTypography.gameLabel(context)
+                          .copyWith(color: badgeText, fontSize: 16.sp),
+                    ),
+                  ),
+                  SizedBox(width: AppSpacing.sm.w),
+                  Expanded(
+                    child: Text(
+                      choice.text,
+                      style: AppTypography.bodyMedium(context),
+                    ),
+                  ),
+                  if (visual == _ChoiceVisual.correct ||
+                      visual == _ChoiceVisual.wrong) ...[
+                    SizedBox(width: AppSpacing.xs.w),
+                    HugeIcon(
+                      icon: visual == _ChoiceVisual.correct
+                          ? HugeIcons.strokeRoundedCheckmarkCircle02
+                          : HugeIcons.strokeRoundedCancelCircle,
+                      color: border,
+                      size: 24.sp,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Verdict extends StatelessWidget {
+  final String? chosenKey;
+  final String? correctKey;
+
+  const _Verdict({required this.chosenKey, required this.correctKey});
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, Color color) = chosenKey == null
+        ? ('battle.question.timeout'.tr(), AppColors.warning)
+        : chosenKey == correctKey
+        ? ('battle.question.correct'.tr(), AppColors.success)
+        : ('battle.question.wrong'.tr(), AppColors.error);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: AppSpacing.sm.h),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: AppTypography.sectionTitle(context).copyWith(color: color),
+      ),
+    );
+  }
+}
