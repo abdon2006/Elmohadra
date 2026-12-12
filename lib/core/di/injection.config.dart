@@ -10,6 +10,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
+import 'package:audioplayers/audioplayers.dart' as _i656;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
@@ -117,6 +118,7 @@ import '../../features/subjects/domain/usecases/get_subjects_usecase.dart'
     as _i464;
 import '../../features/subjects/presentation/bloc/subject_bloc.dart' as _i93;
 import '../localization/locale_cubit.dart' as _i960;
+import '../services/sound/sound_service.dart' as _i992;
 import '../theme/theme_cubit.dart' as _i611;
 import 'register_module.dart' as _i291;
 
@@ -134,6 +136,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i578.SignupCubit>(() => _i578.SignupCubit());
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
+    gh.lazySingleton<_i656.AudioPlayer>(
+      () => registerModule.sfxPlayer,
+      instanceName: 'sfx',
+    );
+    gh.lazySingleton<_i656.AudioPlayer>(
+      () => registerModule.resultPlayer,
+      instanceName: 'result',
+    );
     gh.lazySingleton<_i373.SoloBattleDatasource>(
       () => _i488.SoloBattleDatasourceImpl(
         supabaseClient: gh<_i454.SupabaseClient>(),
@@ -203,6 +213,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i611.ThemeCubit>(
       () => _i611.ThemeCubit(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i992.AppSound>(
+      () => _i992.AppSound(
+        audioPlayer1: gh<_i656.AudioPlayer>(instanceName: 'sfx'),
+        audioPlayer2: gh<_i656.AudioPlayer>(instanceName: 'result'),
+      ),
     );
     gh.lazySingleton<_i425.SubjectRepository>(
       () => _i74.SubjectRepositoryImpl(

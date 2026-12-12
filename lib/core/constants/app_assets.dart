@@ -7,4 +7,11 @@ abstract class AppAssets {
   static const String backgroundLight = 'assets/images/bg_light.png';
   static const String finalChapterCard = 'assets/images/monster.webp';
   static const String normalChapterCard = 'assets/images/book.webp';
+
+  /// ===================== sounds ==============================
+  static const String countdown = 'sound/countdown.ogg';
+  static const String lose = 'sound/lose.ogg';
+  static const String victory = 'sound/victory.ogg';
+  static const String rightAnswer = 'sound/right_answer.ogg';
+  static const String wrongAnswer = 'sound/wrong_answer.ogg';
 }
