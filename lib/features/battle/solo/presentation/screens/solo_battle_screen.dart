@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/errors/app_error_mapper.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
@@ -9,10 +11,13 @@ import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_eve
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_states.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/brief_view.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/countdown_overlay.dart';
+import 'package:elmohadra/features/battle/solo/presentation/widgets/exit_battle_dialog.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/question_view.dart';
+import 'package:elmohadra/features/battle/solo/presentation/widgets/result_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class SoloBattleScreen extends StatefulWidget {
@@ -44,7 +49,9 @@ class _SoloBattleScreenState extends State<SoloBattleScreen> {
             ),
           );
         },
-        listener: (_, state) {},
+        listener: (_, state) {
+          if (state is BattleExited) context.pop();
+        },
       ),
     );
   }
@@ -66,7 +73,6 @@ Widget _handleStates({
     actionTitle: "حاول تاني",
   ),
   BattleCountdown() => CountdownOverlay(label: "${state.secondsLeft}"),
-  // TODO until handle the loading starting and finishing
   BattleStarting() => Center(
     child: Text(
       "يلااا",
@@ -75,9 +81,11 @@ Widget _handleStates({
     ),
   ),
   BattleFinishFailed() => _battleErrorState(
-    onAction: () {},
     icon: HugeIcons.strokeRoundedRssError,
-    title: "",
+    title: AppErrorTitleMapper.toKey(state.failure).tr(),
+    subtitle: AppErrorDescMapper.toKey(state.failure)?.tr(),
+    actionTitle: "حاول تاني ",
+    onAction: () => context.read<SoloBattleBloc>().add(RetryFinish()),
   ),
   BattleStartFailed() => _battleErrorState(
     onAction: () => context.read<SoloBattleBloc>().add(RetryStart()),
@@ -97,7 +105,7 @@ Widget _handleStates({
     choices: state.question.choices,
     index: state.index,
     total: state.total,
-    chosenKey: state.reveal?.chosenKey,
+    chosenKey: state.reveal?.chosenKey ?? state.selectedKey,
     correctKey: state.reveal?.correctKey,
     remaining: state.remaining,
     duration: state.question.time,
@@ -105,9 +113,34 @@ Widget _handleStates({
     onSelect: (key) =>
         context.read<SoloBattleBloc>().add(AnswerSelected(key: key)),
     onNext: () => context.read<SoloBattleBloc>().add(NextQuestion()),
+    onExit: () async {
+      final bool? shouldExit = await showExitBattleDialog(context);
+      if (shouldExit != true || !context.mounted) return;
+      context.read<SoloBattleBloc>().add(ExitBattle());
+    },
   ),
+  BattleFinished() => ResultView(
+    passed: state.finishResult.passed,
+    correctCount: state.finishResult.correctCount,
+    total: state.finishResult.totalQuestions,
+    xpEarned: state.finishResult.xpEarned,
+    coinsEarned: state.finishResult.coinsEarned,
+    onNext: () => context.pop(),
+  ),
+
   _ => SizedBox(),
 };
+
+Future<bool?> showExitBattleDialog(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (dialogContext) => ExitBattleDialog(
+      onConfirm: () => Navigator.of(dialogContext).pop(true),
+      onCancel: () => Navigator.of(dialogContext).pop(false),
+    ),
+  );
+}
 
 Widget _battleErrorState({
   void Function()? onAction,
