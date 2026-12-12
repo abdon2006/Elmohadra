@@ -74,7 +74,7 @@ class ResultView extends StatelessWidget {
               style: AppTypography.sectionTitle(context),
             ),
             const Spacer(flex: 2),
-            _ScoreCard(correct: correctCount, total: total),
+            _ScoreCard(correct: correctCount, total: total, passed: passed),
             SizedBox(height: AppSpacing.sm.h),
             Row(
               children: [
@@ -115,8 +115,13 @@ class ResultView extends StatelessWidget {
 class _ScoreCard extends StatelessWidget {
   final int correct;
   final int total;
+  final bool passed;
 
-  const _ScoreCard({required this.correct, required this.total});
+  const _ScoreCard({
+    required this.correct,
+    required this.total,
+    required this.passed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -147,8 +152,9 @@ class _ScoreCard extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: '$correct',
-                        style: AppTypography.statNumber(context)
-                            .copyWith(color: AppColors.success),
+                        style: AppTypography.statNumber(context).copyWith(
+                          color: passed ? AppColors.success : AppColors.error,
+                        ),
                       ),
                       TextSpan(
                         text: ' / $total',

@@ -82,6 +82,20 @@ class _AppButtonState extends State<AppButton> {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (widget.icon != null) ...[
+                    HugeIcon(
+                      icon: widget.icon!,
+                      size: 18.sp,
+                      color: isDisabled
+                          ? isDark
+                                ? AppColors.darkTextMuted
+                                : AppColors.lightTextMuted
+                          : isPrimary
+                          ? AppColors.onAccent
+                          : AppColors.accent,
+                    ),
+                    SizedBox(width: AppSpacing.sm.w),
+                  ],
                   AnimatedDefaultTextStyle(
                     duration: AppDuration.normal,
                     curve: Curves.easeInCubic,
@@ -97,20 +111,6 @@ class _AppButtonState extends State<AppButton> {
                     ),
                     child: Text(widget.title),
                   ),
-                  if (widget.icon != null) ...[
-                    SizedBox(width: AppSpacing.xs.w),
-                    HugeIcon(
-                      icon: widget.icon!,
-                      size: 18.sp,
-                      color: isDisabled
-                          ? isDark
-                                ? AppColors.darkTextMuted
-                                : AppColors.lightTextMuted
-                          : isPrimary
-                          ? AppColors.onAccent
-                          : AppColors.accent,
-                    ),
-                  ],
                 ],
               ),
       ),

@@ -24,14 +24,13 @@ class ExitBattleDialog extends StatelessWidget {
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      elevation: 0,
+      elevation: 2,
       insetPadding: EdgeInsets.symmetric(horizontal: AppSpacing.lg.w),
       child: Container(
         padding: EdgeInsets.all(AppSpacing.lg.w),
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg.r),
-          border: Border.all(color: scheme.outline.withValues(alpha: 0.4)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
