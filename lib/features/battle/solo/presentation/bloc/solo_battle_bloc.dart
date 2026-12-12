@@ -123,6 +123,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
           remaining: chosenKey == null ? 0 : s.remaining,
           phase: AnswerPhase.submitting,
           correctCount: s.correctCount,
+          selectedKey: chosenKey,
         ),
       );
       final params = AnswerQuestionParams(

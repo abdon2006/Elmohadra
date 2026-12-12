@@ -59,10 +59,12 @@ class BattleInProgress extends SoloBattleStates {
   final AnswerResultEntity? reveal;
   final int correctCount;
   final Failure? failure;
+  final String? selectedKey;
 
   BattleInProgress({
     this.reveal,
     this.failure,
+    this.selectedKey,
     required this.question,
     required this.index,
     required this.total,
@@ -81,6 +83,7 @@ class BattleInProgress extends SoloBattleStates {
     remaining,
     phase,
     correctCount,
+    selectedKey,
   ];
 }
 
