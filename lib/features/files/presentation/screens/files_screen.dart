@@ -142,10 +142,13 @@ class _FilesScreenState extends State<FilesScreen> {
                   child: FileCard(
                     file: file,
                     index: i + 1,
-                    onTap: () => context.pushNamed(
-                      AppRoutes.soloBattle,
-                      pathParameters: {'fileId': file.id},
-                    ),
+                    onTap: () async {
+                      await context.pushNamed(
+                        AppRoutes.soloBattle,
+                        pathParameters: {'fileId': file.id},
+                      );
+                      _load();
+                    },
                   ),
                 );
               },
