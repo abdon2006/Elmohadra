@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/di/injection.dart';
 import 'package:elmohadra/core/errors/app_error_mapper.dart';
+import 'package:elmohadra/core/services/sound/sound_service.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
@@ -31,14 +33,20 @@ class SoloBattleScreen extends StatefulWidget {
 
 class _SoloBattleScreenState extends State<SoloBattleScreen> {
   @override
+  void dispose() {
+    getIt<AppSound>().stopAll();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: BlocConsumer<SoloBattleBloc, SoloBattleStates>(
         builder: (_, state) {
           return AnimatedSwitcher(
             duration: Duration(milliseconds: 600),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeInOut,
+            switchInCurve: Curves.easeInOutQuint,
+            switchOutCurve: Curves.easeIn,
             child: KeyedSubtree(
               key: _key(state),
               child: _handleStates(
@@ -49,8 +57,38 @@ class _SoloBattleScreenState extends State<SoloBattleScreen> {
             ),
           );
         },
-        listener: (_, state) {
-          if (state is BattleExited) context.pop();
+        listenWhen: (prev, next) =>
+            (next is BattleCountdown && prev is! BattleCountdown) ||
+            (next is BattleInProgress &&
+                prev is BattleInProgress &&
+                next.phase == AnswerPhase.revealing &&
+                prev.phase != AnswerPhase.revealing) ||
+            (next is BattleFinished && prev is! BattleFinished) ||
+            next is BattleExited,
+        listener: (context, state) {
+          final sound = getIt<AppSound>();
+
+          switch (state) {
+            case BattleCountdown():
+              sound.plyCountdown();
+
+            case BattleInProgress(:final reveal):
+              if (reveal?.isCorrect ?? false) {
+                sound.playRightAnswer();
+              } else {
+                sound.playWrongAnswer();
+              }
+
+            case BattleFinished(:final finishResult):
+              if (finishResult.passed) {
+                sound.playVictory();
+              } else {
+                sound.playLose();
+              }
+
+            case BattleExited():
+              context.pop();
+          }
         },
       ),
     );
