@@ -1,5 +1,6 @@
 abstract class AppAssets {
   static const String logo = 'assets/images/Logo_without_bg.svg';
+  static const String logoPng = 'assets/images/Logo_without_bg.png';
 
   /// Full-screen background, one per brightness. Drawn once behind every route
   /// by AppBackground, so a screen never carries its own copy.

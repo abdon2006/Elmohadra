@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/constants/app_assets.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_duration.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
@@ -65,60 +66,71 @@ class QuestionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final locked = _isRevealing || isSubmitting;
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
-        child: Column(
-          children: [
-            SizedBox(height: AppSpacing.sm.h),
-
-            _Header(
-              onExit: onExit,
-              index: index,
-              total: total,
-              remaining: remaining,
-              duration: duration,
-              
-            ),
-
-            SizedBox(height: AppSpacing.md.h),
-            BlocBuilder<SoloBattleBloc, SoloBattleStates>(
+      child: Column(
+        children: [
+          Expanded(
+            child: BlocBuilder<SoloBattleBloc, SoloBattleStates>(
               builder: (_, state) {
-                return Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _QuestionCard(question: question),
-                        SizedBox(height: AppSpacing.md.h),
-                        for (final choice in choices)
-                          _ChoiceTile(
-                            isSubmitting: isSubmitting,
-                            choice: choice,
-                            chosenKey: chosenKey,
-                            visual: _visualFor(choice.key),
-                            dimmed:
-                                _isRevealing &&
-                                _visualFor(choice.key) == _ChoiceVisual.idle,
-                            onTap: locked ? null : () => onSelect(choice.key),
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
+                  child: Column(
+                    children: [
+                      _Header(
+                        onExit: onExit,
+                        index: index,
+                        total: total,
+                        remaining: remaining,
+                        duration: duration,
+                        isSubmitting: isSubmitting,
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _QuestionCard(question: question),
+                              SizedBox(height: AppSpacing.md.h),
+                              for (final choice in choices)
+                                _ChoiceTile(
+                                  isSubmitting: isSubmitting,
+                                  choice: choice,
+                                  chosenKey: chosenKey,
+                                  visual: _visualFor(choice.key),
+                                  dimmed:
+                                      _isRevealing &&
+                                      _visualFor(choice.key) ==
+                                          _ChoiceVisual.idle,
+                                  onTap: locked
+                                      ? null
+                                      : () => onSelect(choice.key),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
-            if (_isRevealing) ...[
-              _Verdict(chosenKey: chosenKey, correctKey: correctKey),
-              AppButton(
+          ),
+
+          SizedBox(height: AppSpacing.md.h),
+
+          if (_isRevealing) ...[
+            _Verdict(chosenKey: chosenKey, correctKey: correctKey),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
+              child: AppButton(
                 title: 'battle.question.next'.tr(),
                 onTap: onNext,
                 type: AppButtonType.primary,
                 isLoading: false,
               ),
-            ],
-            SizedBox(height: AppSpacing.md.h),
+            ),
           ],
-        ),
+          SizedBox(height: AppSpacing.md.h),
+        ],
       ),
     );
   }
@@ -130,6 +142,7 @@ class _Header extends StatelessWidget {
   final int remaining;
   final int duration;
   final VoidCallback onExit;
+  final bool isSubmitting;
 
   const _Header({
     required this.index,
@@ -137,6 +150,7 @@ class _Header extends StatelessWidget {
     required this.remaining,
     required this.duration,
     required this.onExit,
+    required this.isSubmitting,
   });
 
   @override
@@ -182,18 +196,60 @@ class _Header extends StatelessWidget {
               ],
             ),
             SizedBox(height: AppSpacing.md.h),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.lg.r),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : (index + 1) / total,
-                minHeight: 5.h,
-                backgroundColor: scheme.onSurface.withValues(alpha: 0.1),
-                valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+
+            SizedBox(
+              height: 40.w,
+              child: LayoutBuilder(
+                builder: (_, constraints) {
+                  final double size = 40.w;
+                  final double track = constraints.maxWidth;
+                  final double fraction = total == 0 ? 0 : (index + 1) / total;
+
+                  final double start = (track - size) * fraction;
+
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: size / 2),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadius.lg.r),
+                          child: LinearProgressIndicator(
+                            value: fraction,
+                            minHeight: 5.h,
+                            backgroundColor: scheme.onSurface.withValues(
+                              alpha: 0.1,
+                            ),
+                            valueColor: const AlwaysStoppedAnimation(
+                              AppColors.accent,
+                            ),
+                          ),
+                        ),
+                      ),
+                      AnimatedPositionedDirectional(
+                        duration: AppDuration.normal,
+                        curve: Curves.easeInOut,
+                        start: start,
+                        width: size,
+                        height: size,
+                        child: Image.asset(
+                          AppAssets.logoPng,
+                          width: size,
+                          height: size,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
         ),
-        _CountdownRing(remaining: remaining, duration: duration),
+        _CountdownRing(
+          remaining: remaining,
+          duration: duration,
+          isSubmitting: isSubmitting,
+        ),
       ],
     );
   }
@@ -202,13 +258,24 @@ class _Header extends StatelessWidget {
 class _CountdownRing extends StatelessWidget {
   final int remaining;
   final int duration;
+  final bool isSubmitting;
 
-  const _CountdownRing({required this.remaining, required this.duration});
+  const _CountdownRing({
+    required this.remaining,
+    required this.duration,
+    required this.isSubmitting,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = remaining <= 5 ? AppColors.error : AppColors.accent;
+    final isDark = scheme.brightness == Brightness.dark;
+    final muted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    final color = isSubmitting
+        ? muted
+        : remaining <= 5
+        ? AppColors.error
+        : AppColors.accent;
     final value = duration <= 0 ? 0.0 : (remaining / duration).clamp(0.0, 1.0);
 
     return Container(
@@ -226,11 +293,13 @@ class _CountdownRing extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
-          Text(
-            '$remaining',
-            style: AppTypography.statNumber(context)
-                .copyWith(fontSize: 24.sp, color: color),
-          ),
+          isSubmitting
+              ? AppLoadingIndicator(color: color)
+              : Text(
+                  '$remaining',
+                  style: AppTypography.statNumber(context)
+                      .copyWith(fontSize: 24.sp, color: color),
+                ),
         ],
       ),
     );
