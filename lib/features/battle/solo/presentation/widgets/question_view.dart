@@ -5,6 +5,7 @@ import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_button.dart';
+import 'package:elmohadra/core/widgets/app_loading_indicator.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_bloc.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_states.dart';
 import 'package:elmohadra/features/questions/domain/entities/choice_entity.dart';
@@ -27,6 +28,7 @@ class QuestionView extends StatelessWidget {
   final bool isSubmitting;
   final ValueChanged<String> onSelect;
   final VoidCallback onNext;
+  final VoidCallback onExit;
 
   const QuestionView({
     super.key,
@@ -41,6 +43,7 @@ class QuestionView extends StatelessWidget {
     required this.isSubmitting,
     required this.onSelect,
     required this.onNext,
+    required this.onExit,
   });
 
   // variable that discover is the response of the answer is returned or not
@@ -61,19 +64,22 @@ class QuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locked = _isRevealing || isSubmitting;
-
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
         child: Column(
           children: [
             SizedBox(height: AppSpacing.sm.h),
+
             _Header(
+              onExit: onExit,
               index: index,
               total: total,
               remaining: remaining,
               duration: duration,
+              
             ),
+
             SizedBox(height: AppSpacing.md.h),
             BlocBuilder<SoloBattleBloc, SoloBattleStates>(
               builder: (_, state) {
@@ -86,8 +92,9 @@ class QuestionView extends StatelessWidget {
                         SizedBox(height: AppSpacing.md.h),
                         for (final choice in choices)
                           _ChoiceTile(
-                            state: state,
+                            isSubmitting: isSubmitting,
                             choice: choice,
+                            chosenKey: chosenKey,
                             visual: _visualFor(choice.key),
                             dimmed:
                                 _isRevealing &&
@@ -122,29 +129,59 @@ class _Header extends StatelessWidget {
   final int total;
   final int remaining;
   final int duration;
+  final VoidCallback onExit;
 
   const _Header({
     required this.index,
     required this.total,
     required this.remaining,
     required this.duration,
+    required this.onExit,
   });
 
   @override
   Widget build(BuildContext context) {
+    final questionIndex = switch (index) {
+      0 => 'السؤال الأول',
+      1 => 'السؤال التاني ',
+      2 => 'السؤال التالت ',
+      3 => 'السؤال الرابع ',
+      4 => 'السؤال الخامس ',
+      5 => 'السؤال السادس ',
+      6 => 'السؤال السابع ',
+      7 => 'السؤال التامن ',
+      8 => 'السؤال التاسع ',
+      9 => 'السؤال العاشر ',
+      _ => "",
+    };
     final scheme = Theme.of(context).colorScheme;
+
     return Column(
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'battle.question.progress'.tr(
-                namedArgs: {'current': '${index + 1}', 'total': '$total'},
-              ),
-              style: AppTypography.screenTitle(context),
+            Row(
+              children: [
+                Text(questionIndex, style: AppTypography.screenTitle(context)),
+                Spacer(),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onExit,
+                    child: Ink(
+                      padding: EdgeInsets.all(AppSpacing.sm.sp),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.surface.withValues(alpha: 0.3),
+                      ),
+                      child: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            SizedBox(height: AppSpacing.xs.h),
+            SizedBox(height: AppSpacing.md.h),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.lg.r),
               child: LinearProgressIndicator(
@@ -240,14 +277,16 @@ class _ChoiceTile extends StatelessWidget {
   final _ChoiceVisual visual;
   final bool dimmed;
   final VoidCallback? onTap;
-  final SoloBattleStates state;
+  final String? chosenKey;
+  final bool isSubmitting;
 
   const _ChoiceTile({
+    this.chosenKey,
+    required this.isSubmitting,
     required this.choice,
     required this.visual,
     required this.dimmed,
     required this.onTap,
-    required this.state,
   });
 
   @override
@@ -307,11 +346,16 @@ class _ChoiceTile extends StatelessWidget {
                       color: badgeFill,
                       borderRadius: BorderRadius.circular(AppRadius.md.r),
                     ),
-                    child: Text(
-                      choice.key.toUpperCase(),
-                      style: AppTypography.gameLabel(context)
-                          .copyWith(color: badgeText, fontSize: 16.sp),
-                    ),
+                    child: isSubmitting && chosenKey == choice.key
+                        ? AppLoadingIndicator(
+                            size: 24.sp,
+                            color: AppColors.onAccent,
+                          )
+                        : Text(
+                            choice.key.toUpperCase(),
+                            style: AppTypography.gameLabel(context)
+                                .copyWith(color: badgeText, fontSize: 16.sp),
+                          ),
                   ),
                   SizedBox(width: AppSpacing.sm.w),
                   Expanded(

@@ -213,6 +213,23 @@
       "timeout": "Timeout",
       "correct": "Right Answer",
       "wrong": "Wrong Answer"
+    },
+    "result": {
+      "passed_title": "Congratulation Fighter",
+      "failed_title": "The Battle was Stronger",
+      "passed_subtitle": "nice work keep on",
+      "failed_subtitle": "try again with another luck",
+      "correct": "Right Answers",
+      "xp_label": "XP",
+      "coins_label": "Coins",
+      "next": "Next",
+      "back": "Back To Files"
+    },
+    "exit": {
+      "title": "Are You Sure",
+      "desc": "If You Exit You'll Lose All The Xp & Coins You Earned",
+      "confirm": "Exit The Battle",
+      "cancel": "Continue"
     }
   }
 }
