@@ -68,7 +68,6 @@ class ExitBattleDialog extends StatelessWidget {
               onTap: onConfirm,
               type: AppButtonType.primary,
               isLoading: false,
-              icon: HugeIcons.strokeRoundedLogout01,
             ),
             SizedBox(height: AppSpacing.sm.h),
             AppButton(

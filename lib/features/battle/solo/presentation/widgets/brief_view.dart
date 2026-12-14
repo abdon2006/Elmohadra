@@ -56,6 +56,7 @@ class BriefView extends StatelessWidget {
             const _VerifiedBadge(),
             const Spacer(),
             AppButton(
+              // isDisabled: true,
               title: 'battle.brief.start'.tr(),
               onTap: onStart,
               type: AppButtonType.primary,
@@ -63,11 +64,12 @@ class BriefView extends StatelessWidget {
             ),
             SizedBox(height: AppSpacing.sm.h),
             AppButton(
+              // isDisabled: true,
               title: 'battle.brief.with_friend'.tr(),
               onTap: onFriend,
               type: AppButtonType.secondary,
               isLoading: false,
-              icon: HugeIcons.strokeRoundedUserMultiple02,
+              isNew: true,
             ),
             SizedBox(height: AppSpacing.xl.h),
           ],
