@@ -5,6 +5,8 @@ import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_animated_entry.dart';
 import 'package:elmohadra/core/widgets/app_button.dart';
+import 'package:elmohadra/core/widgets/app_divider.dart';
+import 'package:elmohadra/core/widgets/app_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -29,64 +31,22 @@ class ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = passed ? AppColors.success : AppColors.error;
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Spacer(flex: 2),
-            Center(
-              child: Container(
-                padding: EdgeInsets.all(AppSpacing.lg.w),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.12),
-                  border: Border.all(color: color.withValues(alpha: 0.5)),
-                ),
-                child: HugeIcon(
-                  icon: passed
-                      ? HugeIcons.strokeRoundedTrophy
-                      : HugeIcons.strokeRoundedSkull,
-                  color: color,
-                  size: 48.sp,
-                ),
-              ),
-            ),
-            SizedBox(height: AppSpacing.md.h),
-            Text(
-              (passed
-                      ? 'battle.result.passed_title'
-                      : 'battle.result.failed_title')
-                  .tr(),
-              textAlign: TextAlign.center,
-              style: AppTypography.screenTitle(context).copyWith(color: color),
-            ),
-            SizedBox(height: AppSpacing.xs.h),
-            Text(
-              (passed
-                      ? 'battle.result.passed_subtitle'
-                      : 'battle.result.failed_subtitle')
-                  .tr(),
-              textAlign: TextAlign.center,
-              style: AppTypography.sectionTitle(context),
-            ),
+            AppPageHeader(title: "النتيجة", showBack: false),
+            appDivider(isDark: isDark),
+            const Spacer(),
+            _HeroCard(passed: passed, xpEarned: xpEarned),
             const Spacer(flex: 2),
             _ScoreCard(correct: correctCount, total: total, passed: passed),
             SizedBox(height: AppSpacing.sm.h),
             Row(
               children: [
-                Expanded(
-                  child: _StatChip(
-                    icon: HugeIcons.strokeRoundedAiMagic,
-                    color: AppColors.accent,
-                    label: 'battle.result.xp_label'.tr(),
-                    value: xpEarned,
-                  ),
-                ),
-                SizedBox(width: AppSpacing.sm.w),
                 Expanded(
                   child: _StatChip(
                     icon: HugeIcons.strokeRoundedCoinsDollar,
@@ -126,7 +86,7 @@ class _ScoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
+    final isDark = scheme.brightness == Brightness.dark;
     return Material(
       borderRadius: BorderRadius.circular(AppRadius.md.r),
       elevation: 2,
@@ -144,7 +104,8 @@ class _ScoreCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'battle.result.correct'.tr(),
-                    style: AppTypography.cardTitle(context),
+                    style: AppTypography.sectionTitle(context)
+                        .copyWith(fontSize: 28.sp),
                   ),
                 ),
                 Text.rich(
@@ -166,7 +127,9 @@ class _ScoreCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: AppSpacing.sm.h),
+            Divider(
+              color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+            ),
             Wrap(
               spacing: 6.w,
               runSpacing: 6.h,
@@ -175,13 +138,28 @@ class _ScoreCard extends StatelessWidget {
                   AppAnimatedEntry(
                     delay: Duration(milliseconds: (i * 2) + 100),
                     child: Container(
-                      width: 20.w,
-                      height: 20.w,
+                      width: 25.w,
+                      height: 25.w,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.sm.r / 2),
+                        border: Border.all(
+                          color: i < correct
+                              ? AppColors.success
+                              : AppColors.error,
+                        ),
+                        shape: BoxShape.circle,
                         color: i < correct
-                            ? AppColors.success
-                            : AppColors.error,
+                            ? AppColors.success.withValues(alpha: 0.4)
+                            : AppColors.error.withValues(alpha: 0.4),
+                      ),
+                      child: Center(
+                        child: Text(
+                          "${i + 1}",
+                          style: AppTypography.xpLabel(context).copyWith(
+                            color: i < correct
+                                ? AppColors.success
+                                : AppColors.error,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -243,7 +221,69 @@ class _StatChip extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.md.w),
-            HugeIcon(icon: icon, color: color, size: 24.sp),
+            Image.asset(height: 40.w, width: 40.w, "assets/images/coin.webp"),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  final bool passed;
+  final int xpEarned;
+
+  const _HeroCard({required this.passed, required this.xpEarned});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = passed ? AppColors.success : AppColors.error;
+    final theme = Theme.of(context).colorScheme;
+    return Material(
+      borderRadius: BorderRadius.circular(AppRadius.lg.r),
+      elevation: 4,
+      child: Container(
+        padding: EdgeInsets.all(AppSpacing.lg.r),
+        decoration: BoxDecoration(
+          color: theme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg.r),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                padding: EdgeInsets.all(AppSpacing.lg.w),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.withValues(alpha: 0.12),
+                  border: Border.all(color: color.withValues(alpha: 0.5)),
+                ),
+                child: HugeIcon(
+                  icon: passed
+                      ? HugeIcons.strokeRoundedTrophy
+                      : HugeIcons.strokeRoundedSkull,
+                  color: color,
+                  size: 48.sp,
+                ),
+              ),
+            ),
+            SizedBox(height: AppSpacing.md.h),
+            Text(
+              (passed
+                      ? 'battle.result.passed_title'
+                      : 'battle.result.failed_title')
+                  .tr(),
+              textAlign: TextAlign.center,
+              style: AppTypography.screenTitle(context).copyWith(color: color),
+            ),
+            SizedBox(height: AppSpacing.xs.h),
+
+            Text(
+              "+ $xpEarned",
+              style: AppTypography.screenTitle(context).copyWith(color: color),
+            ),
+            Text("نقاط الخبرة", style: AppTypography.cardTitle(context)),
           ],
         ),
       ),
