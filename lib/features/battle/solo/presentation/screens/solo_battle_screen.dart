@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/di/injection.dart';
 import 'package:elmohadra/core/errors/app_error_mapper.dart';
+import 'package:elmohadra/core/errors/failures.dart';
 import 'package:elmohadra/core/services/sound/sound_service.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
@@ -14,13 +15,14 @@ import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_sta
 import 'package:elmohadra/features/battle/solo/presentation/widgets/brief_view.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/countdown_overlay.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/exit_battle_dialog.dart';
-import 'package:elmohadra/features/battle/solo/presentation/widgets/question_view.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/result_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
+
+import '../widgets/question_view.dart';
 
 class SoloBattleScreen extends StatefulWidget {
   final String fileId;
@@ -108,33 +110,48 @@ Widget _handleStates({
   BattleFinishing() ||
   BattleLoading() => Center(child: AppLoadingIndicator(size: 64.sp)),
   BattleError() => _battleErrorState(
+    failure: state.failure,
     onAction: () =>
         context.read<SoloBattleBloc>().add(LoadQuestions(fileId: fileId)),
     icon: HugeIcons.strokeRoundedRssError,
-    title: "في مشكلة في تحميل الأسألة",
-    actionTitle: "حاول تاني",
   ),
   BattleCountdown() => CountdownOverlay(label: "${state.secondsLeft}"),
   BattleStarting() => Center(
-    child: Text(
-      "يلااا",
-      style: AppTypography.screenTitle(context)
-          .copyWith(color: AppColors.accent),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          "يلا !",
+          style: AppTypography.screenTitle(context)
+              .copyWith(color: AppColors.accent, fontSize: 92.sp),
+        ),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              "استعد ",
+              style: AppTypography.muted(context).copyWith(fontSize: 24.sp),
+            ),
+
+            Text(
+              " للمعركة",
+              style: AppTypography.muted(context).copyWith(fontSize: 24.sp),
+            ),
+          ],
+        ),
+      ],
     ),
   ),
   BattleFinishFailed() => _battleErrorState(
+    failure: state.failure,
     icon: HugeIcons.strokeRoundedRssError,
-    title: AppErrorTitleMapper.toKey(state.failure).tr(),
-    subtitle: AppErrorDescMapper.toKey(state.failure)?.tr(),
-    actionTitle: "حاول تاني ",
     onAction: () => context.read<SoloBattleBloc>().add(RetryFinish()),
   ),
   BattleStartFailed() => _battleErrorState(
+    failure: state.failure,
     onAction: () => context.read<SoloBattleBloc>().add(RetryStart()),
     icon: HugeIcons.strokeRoundedRssError,
-    title: "حصلت مشكلة وقت بداية الباتل",
-    subtitle: "جرب تبدأها تاني",
-    actionTitle: "جرب ابدأ تاني",
   ),
   BattleBriefReady() => BriefView(
     title: 'المعركة',
@@ -185,11 +202,9 @@ Future<bool?> showExitBattleDialog(BuildContext context) {
 }
 
 Widget _battleErrorState({
-  void Function()? onAction,
+  required void Function() onAction,
   required List<List<dynamic>> icon,
-  required String title,
-  String? subtitle,
-  String? actionTitle,
+  required Failure failure,
 }) => Padding(
   padding: EdgeInsets.symmetric(
     horizontal: AppSpacing.lg.w,
@@ -203,10 +218,10 @@ Widget _battleErrorState({
       Spacer(),
       AppStateMessage(
         icon: icon,
-        title: title,
+        title: AppErrorTitleMapper.toKey(failure).tr(),
         onAction: onAction,
-        actionTitle: actionTitle,
-        subtitle: subtitle,
+        actionTitle: 'retry'.tr(),
+        subtitle: AppErrorDescMapper.toKey(failure)?.tr(),
       ),
       Spacer(),
     ],
