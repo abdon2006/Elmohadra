@@ -118,7 +118,6 @@ class QuestionView extends StatelessWidget {
           SizedBox(height: AppSpacing.md.h),
 
           if (_isRevealing) ...[
-            _Verdict(chosenKey: chosenKey, correctKey: correctKey),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.md.w),
               child: AppButton(
@@ -182,14 +181,18 @@ class _Header extends StatelessWidget {
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
+                    customBorder: CircleBorder(),
                     onTap: onExit,
                     child: Ink(
                       padding: EdgeInsets.all(AppSpacing.sm.sp),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: scheme.surface.withValues(alpha: 0.3),
+                        color: AppColors.accent.withValues(alpha: 0.05),
                       ),
-                      child: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedLogout02,
+                        color: AppColors.accent,
+                      ),
                     ),
                   ),
                 ),
@@ -281,6 +284,8 @@ class _CountdownRing extends StatelessWidget {
     return Container(
       width: 100.w,
       height: 100.w,
+      padding: EdgeInsets.all(AppSpacing.xs.r),
+      decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
       margin: EdgeInsets.symmetric(vertical: AppSpacing.lg.h),
       child: Stack(
         alignment: Alignment.center,
@@ -449,31 +454,6 @@ class _ChoiceTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Verdict extends StatelessWidget {
-  final String? chosenKey;
-  final String? correctKey;
-
-  const _Verdict({required this.chosenKey, required this.correctKey});
-
-  @override
-  Widget build(BuildContext context) {
-    final (String label, Color color) = chosenKey == null
-        ? ('battle.question.timeout'.tr(), AppColors.warning)
-        : chosenKey == correctKey
-        ? ('battle.question.correct'.tr(), AppColors.success)
-        : ('battle.question.wrong'.tr(), AppColors.error);
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: AppSpacing.sm.h),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: AppTypography.sectionTitle(context).copyWith(color: color),
       ),
     );
   }
