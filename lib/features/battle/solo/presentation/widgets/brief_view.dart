@@ -1,11 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
+import 'package:elmohadra/core/theme/app_duration.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_button.dart';
 import 'package:elmohadra/core/widgets/app_divider.dart';
 import 'package:elmohadra/core/widgets/app_page_header.dart';
+import 'package:elmohadra/features/battle/solo/presentation/widgets/scoring_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -84,13 +86,12 @@ class _RulesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context).colorScheme;
     final rules = [
-      'battle.brief.rule_full'.tr(),
+      'battle.brief.rule_full'.tr(namedArgs: {'count': '$questionsCount'}),
       'battle.brief.rule_timed'.tr(),
       'battle.brief.rule_answers'.tr(),
-      'battle.brief.rule_answers'.tr(),
-      'battle.brief.rule_pass'.tr(namedArgs: {'count': '$questionsCount'}),
+      'battle.brief.rule_pass'.tr(),
     ];
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: EdgeInsets.all(AppSpacing.md.w),
       decoration: BoxDecoration(
@@ -141,6 +142,22 @@ class _RulesCard extends StatelessWidget {
                 ],
               ),
             ),
+          Divider(
+            color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+          ),
+          _ScoringRow(
+            onTap: () => showModalBottomSheet(
+              sheetAnimationStyle: AnimationStyle(
+                duration: AppDuration.slow,
+                curve: Curves.easeInOut,
+                reverseCurve: Curves.easeInOut,
+              ),
+              backgroundColor: Colors.transparent,
+              isScrollControlled: true,
+              context: context,
+              builder: (_) => ScoringSheet(),
+            ),
+          ),
         ],
       ),
     );
@@ -178,6 +195,48 @@ class _VerifiedBadge extends StatelessWidget {
                   .copyWith(color: AppColors.success),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScoringRow extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ScoringRow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.sm.h),
+          child: Row(
+            children: [
+              HugeIcon(
+                icon: HugeIcons.strokeRoundedInformationCircle,
+                color: AppColors.accent,
+                size: 20.sp,
+              ),
+              SizedBox(width: AppSpacing.xs.w),
+              Expanded(
+                child: Text(
+                  'إزاي بنحسب الـ XP والكوينز؟',
+                  style: AppTypography.bodyMedium(context)
+                      .copyWith(color: AppColors.accent),
+                ),
+              ),
+              HugeIcon(
+                icon: HugeIcons.strokeRoundedArrowLeft01,
+                color: AppColors.accent,
+                size: 18.sp,
+              ),
+            ],
+          ),
         ),
       ),
     );
