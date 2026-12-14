@@ -40,56 +40,60 @@ class _SoloBattleScreenState extends State<SoloBattleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlocConsumer<SoloBattleBloc, SoloBattleStates>(
-        builder: (_, state) {
-          return AnimatedSwitcher(
-            duration: Duration(milliseconds: 600),
-            switchInCurve: Curves.easeInOutQuint,
-            switchOutCurve: Curves.easeIn,
-            child: KeyedSubtree(
-              key: _key(state),
-              child: _handleStates(
-                context: context,
-                fileId: widget.fileId,
-                state: state,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (_, _) => showExitBattleDialog(context),
+      child: Scaffold(
+        body: BlocConsumer<SoloBattleBloc, SoloBattleStates>(
+          builder: (_, state) {
+            return AnimatedSwitcher(
+              duration: Duration(milliseconds: 600),
+              switchInCurve: Curves.easeInOutQuint,
+              switchOutCurve: Curves.easeIn,
+              child: KeyedSubtree(
+                key: _key(state),
+                child: _handleStates(
+                  context: context,
+                  fileId: widget.fileId,
+                  state: state,
+                ),
               ),
-            ),
-          );
-        },
-        listenWhen: (prev, next) =>
-            (next is BattleCountdown && prev is! BattleCountdown) ||
-            (next is BattleInProgress &&
-                prev is BattleInProgress &&
-                next.phase == AnswerPhase.revealing &&
-                prev.phase != AnswerPhase.revealing) ||
-            (next is BattleFinished && prev is! BattleFinished) ||
-            next is BattleExited,
-        listener: (context, state) {
-          final sound = getIt<AppSound>();
+            );
+          },
+          listenWhen: (prev, next) =>
+              (next is BattleCountdown && prev is! BattleCountdown) ||
+              (next is BattleInProgress &&
+                  prev is BattleInProgress &&
+                  next.phase == AnswerPhase.revealing &&
+                  prev.phase != AnswerPhase.revealing) ||
+              (next is BattleFinished && prev is! BattleFinished) ||
+              next is BattleExited,
+          listener: (context, state) {
+            final sound = getIt<AppSound>();
 
-          switch (state) {
-            case BattleCountdown():
-              sound.plyCountdown();
+            switch (state) {
+              case BattleCountdown():
+                sound.plyCountdown();
 
-            case BattleInProgress(:final reveal):
-              if (reveal?.isCorrect ?? false) {
-                sound.playRightAnswer();
-              } else {
-                sound.playWrongAnswer();
-              }
+              case BattleInProgress(:final reveal):
+                if (reveal?.isCorrect ?? false) {
+                  sound.playRightAnswer();
+                } else {
+                  sound.playWrongAnswer();
+                }
 
-            case BattleFinished(:final finishResult):
-              if (finishResult.passed) {
-                sound.playVictory();
-              } else {
-                sound.playLose();
-              }
+              case BattleFinished(:final finishResult):
+                if (finishResult.passed) {
+                  sound.playVictory();
+                } else {
+                  sound.playLose();
+                }
 
-            case BattleExited():
-              context.pop();
-          }
-        },
+              case BattleExited():
+                context.pop();
+            }
+          },
+        ),
       ),
     );
   }
