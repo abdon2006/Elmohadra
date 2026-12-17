@@ -1,6 +1,5 @@
 import 'package:elmohadra/core/routing/app_routes.dart';
 import 'package:elmohadra/core/widgets/app_bottom_nav.dart';
-import 'package:elmohadra/core/widgets/app_fab.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,11 +21,7 @@ class MainShell extends StatelessWidget {
       _ => 0,
     };
     return Scaffold(
-      body: child,
-      floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0
-          ? null
-          : AppFab(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      body: ClipRect(child: child),
       bottomNavigationBar: AppBottomNav(
         currentIndex: currentIndex,
         onTap: (index) {
