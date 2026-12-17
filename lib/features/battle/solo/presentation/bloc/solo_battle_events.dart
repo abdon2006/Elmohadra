@@ -22,12 +22,18 @@ class AnswerSelected extends SoloBattleEvents {
   AnswerSelected({required this.key});
 }
 
+class RetryAnswer extends SoloBattleEvents {
+  final String key;
+
+  RetryAnswer({required this.key});
+}
+
 class AnswerTimeout extends SoloBattleEvents {}
 
 class NextQuestion extends SoloBattleEvents {}
 
 class RetryLoad extends SoloBattleEvents {
-  final String fileId;
+  final String? fileId;
 
   RetryLoad({required this.fileId});
 }

@@ -151,7 +151,6 @@ class _RulesCard extends StatelessWidget {
             onTap: () => showModalBottomSheet(
               sheetAnimationStyle: AnimationStyle(
                 duration: AppDuration.slow,
-                curve: Curves.easeInOut,
                 reverseCurve: Curves.easeInOut,
               ),
               backgroundColor: Colors.transparent,

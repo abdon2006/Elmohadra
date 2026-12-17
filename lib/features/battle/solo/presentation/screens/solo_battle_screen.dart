@@ -44,7 +44,17 @@ class _SoloBattleScreenState extends State<SoloBattleScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (_, _) => showExitBattleDialog(context),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (context.read<SoloBattleBloc>().state is BattleFinished) {
+          context.pop();
+          return;
+        }
+
+        final bool? shouldExit = await showExitBattleDialog(context);
+        if (shouldExit != true || !mounted) return;
+        context.read<SoloBattleBloc>().add(ExitBattle());
+      },
       child: Scaffold(
         body: BlocConsumer<SoloBattleBloc, SoloBattleStates>(
           builder: (_, state) {
@@ -159,6 +169,16 @@ Widget _handleStates({
     onStart: () => context.read<SoloBattleBloc>().add(StartCountdown()),
     onFriend: () {},
   ),
+  BattleInProgress() when state.phase == AnswerPhase.failed =>
+    _battleErrorState(
+      onAction: () {
+        context.read<SoloBattleBloc>().add(
+          RetryAnswer(key: state.selectedKey ?? ''),
+        );
+      },
+      icon: HugeIcons.strokeRoundedRssError,
+      failure: state.failure!,
+    ),
   BattleInProgress() => QuestionView(
     question: state.question.content,
     choices: state.question.choices,
@@ -229,6 +249,7 @@ Widget _battleErrorState({
 );
 
 ValueKey<String> _key(SoloBattleStates s) => switch (s) {
+  BattleInProgress(phase: AnswerPhase.failed) => ValueKey("failed"),
   BattleInProgress() => ValueKey("${s.index}"),
   _ => ValueKey(s.runtimeType.toString()),
 };

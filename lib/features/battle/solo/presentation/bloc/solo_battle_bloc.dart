@@ -111,7 +111,9 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
     ) async {
       final s = state;
       if (s is! BattleInProgress) return;
-      if (s.phase != AnswerPhase.answering) return;
+      if (s.phase != AnswerPhase.answering && s.phase != AnswerPhase.failed) {
+        return;
+      }
       _timer?.cancel();
       _stopwatch.stop();
       final timeTaken = _stopwatch.elapsed.inSeconds;
@@ -143,6 +145,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
             phase: AnswerPhase.failed,
             correctCount: s.correctCount,
             failure: l,
+            selectedKey: chosenKey,
           ),
         ),
         (r) {
@@ -232,7 +235,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
         );
       }
     });
-
+    on<RetryAnswer>((event, emit) => onSubmit(event.key, emit));
     on<RetryFinish>((event, emit) => onFinish(emit: emit));
     on<ExitBattle>((event, emit) {
       _timer?.cancel();
