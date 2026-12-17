@@ -111,12 +111,13 @@ class BattleFinishFailed extends SoloBattleStates {
 }
 
 class BattleFinished extends SoloBattleStates {
+  final List<(QuestionEntity, AnswerResultEntity)> answers;
   final FinishResultEntity finishResult;
 
-  BattleFinished({required this.finishResult});
+  BattleFinished({required this.finishResult, required this.answers});
 
   @override
-  List<Object?> get props => [finishResult];
+  List<Object?> get props => [finishResult, answers];
 }
 
 class BattleExited extends SoloBattleStates {

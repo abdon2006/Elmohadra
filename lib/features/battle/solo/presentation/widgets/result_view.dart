@@ -18,6 +18,7 @@ class ResultView extends StatelessWidget {
   final int xpEarned;
   final int coinsEarned;
   final VoidCallback onNext;
+  final VoidCallback onSummary;
 
   const ResultView({
     super.key,
@@ -27,6 +28,7 @@ class ResultView extends StatelessWidget {
     required this.xpEarned,
     required this.coinsEarned,
     required this.onNext,
+    required this.onSummary,
   });
 
   @override
@@ -43,7 +45,12 @@ class ResultView extends StatelessWidget {
             const Spacer(),
             _HeroCard(passed: passed, xpEarned: xpEarned),
             const Spacer(flex: 2),
-            _ScoreCard(correct: correctCount, total: total, passed: passed),
+            _ScoreCard(
+              correct: correctCount,
+              total: total,
+              passed: passed,
+              onTap: onSummary,
+            ),
             SizedBox(height: AppSpacing.sm.h),
             Row(
               children: [
@@ -76,11 +83,13 @@ class _ScoreCard extends StatelessWidget {
   final int correct;
   final int total;
   final bool passed;
+  final VoidCallback onTap;
 
   const _ScoreCard({
     required this.correct,
     required this.total,
     required this.passed,
+    required this.onTap,
   });
 
   @override
@@ -90,82 +99,111 @@ class _ScoreCard extends StatelessWidget {
     return Material(
       borderRadius: BorderRadius.circular(AppRadius.md.r),
       elevation: 2,
-      child: Container(
-        padding: EdgeInsets.all(AppSpacing.md.w),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md.r),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'battle.result.correct'.tr(),
-                    style: AppTypography.sectionTitle(context)
-                        .copyWith(fontSize: 28.sp),
+      color: scheme.surface,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md.r),
+        child: Padding(
+          padding: EdgeInsets.all(AppSpacing.md.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'battle.result.correct'.tr(),
+                      style: AppTypography.sectionTitle(context)
+                          .copyWith(fontSize: 28.sp),
+                    ),
                   ),
-                ),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$correct',
-                        style: AppTypography.statNumber(context).copyWith(
-                          color: passed ? AppColors.success : AppColors.error,
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$correct',
+                          style: AppTypography.statNumber(context).copyWith(
+                            color: passed ? AppColors.success : AppColors.error,
+                          ),
                         ),
-                      ),
-                      TextSpan(
-                        text: ' / $total',
-                        style: AppTypography.statNumber(context)
-                            .copyWith(color: scheme.onSurface),
-                      ),
-                    ],
+                        TextSpan(
+                          text: ' / $total',
+                          style: AppTypography.statNumber(context)
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            Divider(
-              color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
-            ),
-            Wrap(
-              spacing: 6.w,
-              runSpacing: 6.h,
-              children: [
-                for (var i = 0; i < total; i++)
-                  AppAnimatedEntry(
-                    delay: Duration(milliseconds: (i * 2) + 100),
-                    child: Container(
-                      width: 25.w,
-                      height: 25.w,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: i < correct
-                              ? AppColors.success
-                              : AppColors.error,
-                        ),
-                        shape: BoxShape.circle,
-                        color: i < correct
-                            ? AppColors.success.withValues(alpha: 0.4)
-                            : AppColors.error.withValues(alpha: 0.4),
-                      ),
-                      child: Center(
-                        child: Text(
-                          "${i + 1}",
-                          style: AppTypography.xpLabel(context).copyWith(
+                ],
+              ),
+              Divider(
+                color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+              ),
+              Wrap(
+                spacing: 6.w,
+                runSpacing: 6.h,
+                children: [
+                  for (var i = 0; i < total; i++)
+                    AppAnimatedEntry(
+                      delay: Duration(milliseconds: (i * 2) + 100),
+                      child: Container(
+                        width: 25.w,
+                        height: 25.w,
+                        decoration: BoxDecoration(
+                          border: Border.all(
                             color: i < correct
                                 ? AppColors.success
                                 : AppColors.error,
                           ),
+                          shape: BoxShape.circle,
+                          color: i < correct
+                              ? AppColors.success.withValues(alpha: 0.4)
+                              : AppColors.error.withValues(alpha: 0.4),
+                        ),
+                        child: Center(
+                          child: Text(
+                            "${i + 1}",
+                            style: AppTypography.xpLabel(context).copyWith(
+                              color: i < correct
+                                  ? AppColors.success
+                                  : AppColors.error,
+                            ),
+                          ),
                         ),
                       ),
                     ),
+                ],
+              ),
+              SizedBox(height: AppSpacing.sm.h),
+              Divider(
+                height: 1,
+                color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+              ),
+              SizedBox(height: AppSpacing.sm.h),
+              Row(
+                children: [
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedClipboardCheck,
+                    color: AppColors.accent,
+                    size: 20.sp,
                   ),
-              ],
-            ),
-          ],
+                  SizedBox(width: AppSpacing.xs.w),
+                  Expanded(
+                    child: Text(
+                      'ملخص الباتل',
+                      style: AppTypography.bodyMedium(context)
+                          .copyWith(color: AppColors.accent),
+                    ),
+                  ),
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedArrowLeft01,
+                    color: AppColors.accent,
+                    size: 18.sp,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

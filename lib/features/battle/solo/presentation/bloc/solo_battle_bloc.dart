@@ -26,6 +26,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
 
   late List<QuestionEntity> _questions;
   late String _battleId;
+  late List<(QuestionEntity, AnswerResultEntity)> _answers;
   late String _fileId;
   Timer? _timer;
   final Stopwatch _stopwatch = Stopwatch();
@@ -44,7 +45,6 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
     required this.finishBattleUsecase,
   }) : super(BattleInitial()) {
     // Helping Functions
-    // الختم مش مستنيينه: لو فشل، السيرفر عنده fallback لآخر إجابة.
     void stampQuestion(String questionId) {
       unawaited(
         startQuestionUsecase(
@@ -70,6 +70,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
       final res = await startBattleUsecase(_fileId);
       res.fold((l) => emit(BattleStartFailed(failure: l)), (r) {
         _battleId = r;
+        _answers = [];
         stampQuestion(_questions[0].id);
         _stopwatch
           ..reset()
@@ -95,7 +96,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
       final res = await finishBattleUsecase(_battleId);
       res.fold(
         (l) => emit(BattleFinishFailed(failure: l)),
-        (r) => emit(BattleFinished(finishResult: r)),
+        (r) => emit(BattleFinished(finishResult: r, answers: _answers)),
       );
     }
 
@@ -163,6 +164,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
           ),
         ),
         (r) {
+          _answers.add((s.question, r));
           emit(
             BattleInProgress(
               question: s.question,

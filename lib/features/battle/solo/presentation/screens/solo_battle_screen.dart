@@ -12,6 +12,7 @@ import 'package:elmohadra/core/widgets/app_state_message.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_bloc.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_events.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_states.dart';
+import 'package:elmohadra/features/battle/solo/presentation/widgets/battle_summary_sheet.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/brief_view.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/countdown_overlay.dart';
 import 'package:elmohadra/features/battle/solo/presentation/widgets/exit_battle_dialog.dart';
@@ -205,6 +206,7 @@ Widget _handleStates({
     xpEarned: state.finishResult.xpEarned,
     coinsEarned: state.finishResult.coinsEarned,
     onNext: () => context.pop(),
+    onSummary: () => showBattleSummarySheet(context, state.answers),
   ),
 
   _ => SizedBox(),
