@@ -2,6 +2,7 @@ import 'package:elmohadra/features/battle/solo/data/datasources/solo_battle_data
 import 'package:elmohadra/features/battle/solo/data/models/answer_result_model.dart';
 import 'package:elmohadra/features/battle/solo/data/models/finish_result_model.dart';
 import 'package:elmohadra/features/battle/solo/domain/params/answer_question_params.dart';
+import 'package:elmohadra/features/battle/solo/domain/params/start_question_params.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,6 +19,17 @@ class SoloBattleDatasourceImpl extends SoloBattleDatasource {
       params: {'p_file_id': fileId},
     );
     return (res as Map<String, dynamic>)['battle_id'];
+  }
+
+  @override
+  Future<void> startQuestion(StartQuestionParams params) async {
+    await supabaseClient.rpc(
+      'start_question',
+      params: {
+        'p_battle_id': params.battleId,
+        'p_question_id': params.questionId,
+      },
+    );
   }
 
   @override

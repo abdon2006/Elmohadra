@@ -4,9 +4,11 @@ import 'package:dartz/dartz.dart';
 import 'package:elmohadra/core/errors/failures.dart';
 import 'package:elmohadra/features/battle/solo/domain/entities/answer_result_entity.dart';
 import 'package:elmohadra/features/battle/solo/domain/params/answer_question_params.dart';
+import 'package:elmohadra/features/battle/solo/domain/params/start_question_params.dart';
 import 'package:elmohadra/features/battle/solo/domain/usecases/answer_question_usecase.dart';
 import 'package:elmohadra/features/battle/solo/domain/usecases/finish_battle_usecase.dart';
 import 'package:elmohadra/features/battle/solo/domain/usecases/start_battle_usecase.dart';
+import 'package:elmohadra/features/battle/solo/domain/usecases/start_question_usecase.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_events.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_states.dart';
 import 'package:elmohadra/features/questions/domain/entities/question_entity.dart';
@@ -18,6 +20,7 @@ import 'package:injectable/injectable.dart';
 class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
   final GetQuestionsUsecase getQuestionsUsecase;
   final StartBattleUsecase startBattleUsecase;
+  final StartQuestionUsecase startQuestionUsecase;
   final AnswerQuestionUsecase answerQuestionUsecase;
   final FinishBattleUsecase finishBattleUsecase;
 
@@ -36,10 +39,20 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
   SoloBattleBloc({
     required this.getQuestionsUsecase,
     required this.startBattleUsecase,
+    required this.startQuestionUsecase,
     required this.answerQuestionUsecase,
     required this.finishBattleUsecase,
   }) : super(BattleInitial()) {
     // Helping Functions
+    // الختم مش مستنيينه: لو فشل، السيرفر عنده fallback لآخر إجابة.
+    void stampQuestion(String questionId) {
+      unawaited(
+        startQuestionUsecase(
+          StartQuestionParams(battleId: _battleId, questionId: questionId),
+        ),
+      );
+    }
+
     onLoad() => (event, emit) async {
       emit(BattleLoading());
 
@@ -57,6 +70,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
       final res = await startBattleUsecase(_fileId);
       res.fold((l) => emit(BattleStartFailed(failure: l)), (r) {
         _battleId = r;
+        stampQuestion(_questions[0].id);
         _stopwatch
           ..reset()
           ..start();
@@ -218,6 +232,7 @@ class SoloBattleBloc extends Bloc<SoloBattleEvents, SoloBattleStates> {
         return;
       } else {
         final index = s.index + 1;
+        stampQuestion(_questions[index].id);
         _stopwatch
           ..reset()
           ..start();

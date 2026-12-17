@@ -62,6 +62,8 @@ import '../../features/battle/solo/domain/usecases/finish_battle_usecase.dart'
     as _i569;
 import '../../features/battle/solo/domain/usecases/start_battle_usecase.dart'
     as _i135;
+import '../../features/battle/solo/domain/usecases/start_question_usecase.dart'
+    as _i693;
 import '../../features/battle/solo/presentation/bloc/solo_battle_bloc.dart'
     as _i704;
 import '../../features/chapters/data/datasources/chapter_datasource.dart'
@@ -208,6 +210,11 @@ extension GetItInjectableX on _i174.GetIt {
         soloBattleRepository: gh<_i315.SoloBattleRepository>(),
       ),
     );
+    gh.factory<_i693.StartQuestionUsecase>(
+      () => _i693.StartQuestionUsecase(
+        soloBattleRepository: gh<_i315.SoloBattleRepository>(),
+      ),
+    );
     gh.lazySingleton<_i960.LocaleCubit>(
       () => _i960.LocaleCubit(gh<_i460.SharedPreferences>()),
     );
@@ -264,6 +271,15 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i682.FileRepositoryImpl(fileDatasource: gh<_i463.FileDatasource>()),
     );
+    gh.factory<_i704.SoloBattleBloc>(
+      () => _i704.SoloBattleBloc(
+        getQuestionsUsecase: gh<_i604.GetQuestionsUsecase>(),
+        startBattleUsecase: gh<_i135.StartBattleUsecase>(),
+        startQuestionUsecase: gh<_i693.StartQuestionUsecase>(),
+        answerQuestionUsecase: gh<_i124.AnswerQuestionUsecase>(),
+        finishBattleUsecase: gh<_i569.FinishBattleUsecase>(),
+      ),
+    );
     gh.lazySingleton<_i333.ChapterBloc>(
       () =>
           _i333.ChapterBloc(getChaptersUsecase: gh<_i170.GetChaptersUsecase>()),
@@ -271,14 +287,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i93.SubjectBloc>(
       () =>
           _i93.SubjectBloc(getSubjectsUsecase: gh<_i464.GetSubjectsUsecase>()),
-    );
-    gh.factory<_i704.SoloBattleBloc>(
-      () => _i704.SoloBattleBloc(
-        getQuestionsUsecase: gh<_i604.GetQuestionsUsecase>(),
-        startBattleUsecase: gh<_i135.StartBattleUsecase>(),
-        answerQuestionUsecase: gh<_i124.AnswerQuestionUsecase>(),
-        finishBattleUsecase: gh<_i569.FinishBattleUsecase>(),
-      ),
     );
     gh.factory<_i516.GetChapterDetailsUsecase>(
       () => _i516.GetChapterDetailsUsecase(

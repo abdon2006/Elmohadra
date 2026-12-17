@@ -18,6 +18,7 @@ import 'package:elmohadra/features/auth/presentation/screens/signup_screens/sign
 import 'package:elmohadra/features/battle/solo/domain/usecases/answer_question_usecase.dart';
 import 'package:elmohadra/features/battle/solo/domain/usecases/finish_battle_usecase.dart';
 import 'package:elmohadra/features/battle/solo/domain/usecases/start_battle_usecase.dart';
+import 'package:elmohadra/features/battle/solo/domain/usecases/start_question_usecase.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_bloc.dart';
 import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_events.dart';
 import 'package:elmohadra/features/battle/solo/presentation/screens/solo_battle_screen.dart';
@@ -132,6 +133,7 @@ GoRouter appRouter(AuthNotifier authNotifier) {
               create: (_) => SoloBattleBloc(
                 getQuestionsUsecase: getIt<GetQuestionsUsecase>(),
                 startBattleUsecase: getIt<StartBattleUsecase>(),
+                startQuestionUsecase: getIt<StartQuestionUsecase>(),
                 answerQuestionUsecase: getIt<AnswerQuestionUsecase>(),
                 finishBattleUsecase: getIt<FinishBattleUsecase>(),
               )..add(LoadQuestions(fileId: fileId)),

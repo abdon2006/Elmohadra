@@ -5,6 +5,7 @@ import 'package:elmohadra/features/battle/solo/data/datasources/solo_battle_data
 import 'package:elmohadra/features/battle/solo/domain/entities/answer_result_entity.dart';
 import 'package:elmohadra/features/battle/solo/domain/entities/finish_result_entity.dart';
 import 'package:elmohadra/features/battle/solo/domain/params/answer_question_params.dart';
+import 'package:elmohadra/features/battle/solo/domain/params/start_question_params.dart';
 import 'package:elmohadra/features/battle/solo/domain/repositories/solo_battle_repository.dart';
 import 'package:injectable/injectable.dart';
 
@@ -17,6 +18,13 @@ class SoloBattleRepositoryImpl extends SoloBattleRepository {
   @override
   Future<Either<Failure, String>> startBattle(String fileId) =>
       guard(() => soloBattleDatasource.startBattle(fileId));
+
+  @override
+  Future<Either<Failure, Unit>> startQuestion(StartQuestionParams params) =>
+      guard(() async {
+        await soloBattleDatasource.startQuestion(params);
+        return unit;
+      });
 
   @override
   Future<Either<Failure, AnswerResultEntity>> answerQuestion(
