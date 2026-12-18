@@ -154,19 +154,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final questionIndex = switch (index) {
-      0 => 'السؤال الأول',
-      1 => 'السؤال التاني ',
-      2 => 'السؤال التالت ',
-      3 => 'السؤال الرابع ',
-      4 => 'السؤال الخامس ',
-      5 => 'السؤال السادس ',
-      6 => 'السؤال السابع ',
-      7 => 'السؤال التامن ',
-      8 => 'السؤال التاسع ',
-      9 => 'السؤال العاشر ',
-      _ => "",
-    };
+    final questionIndex = index < 10
+        ? 'battle.question.ordinal.${index + 1}'.tr()
+        : '';
     final scheme = Theme.of(context).colorScheme;
 
     return Column(
@@ -336,7 +326,7 @@ class _QuestionCard extends StatelessWidget {
 
             SizedBox(height: AppSpacing.sm.h),
             Text(
-              "اختار إجابة قبل انتهاء الوقت",
+              'battle.question.select_hint'.tr(),
               style: AppTypography.muted(context),
             ),
           ],

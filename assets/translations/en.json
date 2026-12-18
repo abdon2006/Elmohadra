@@ -196,6 +196,12 @@
     "password_mismatch": "Passwords do not match"
   },
   "battle": {
+    "title": "Battle",
+    "done": "Done",
+    "start": {
+      "go": "Let's Go!",
+      "ready": "Get ready for the battle"
+    },
     "brief": {
       "questions_count": "Questions Count",
       "rules_title": "Battle Rules",
@@ -205,25 +211,62 @@
       "rule_pass": "you must pass the half of the questions",
       "verified": "Questions is Verified",
       "start": "Start",
-      "with_friend": "Start With Friend"
+      "with_friend": "Start With Friend",
+      "scoring_link": "How are XP and coins calculated?"
     },
     "question": {
       "progress": "{current} / {total}",
       "next": "Next",
       "timeout": "Timeout",
       "correct": "Right Answer",
-      "wrong": "Wrong Answer"
+      "wrong": "Wrong Answer",
+      "select_hint": "Pick an answer before the time runs out",
+      "ordinal": {
+        "1": "Question One",
+        "2": "Question Two",
+        "3": "Question Three",
+        "4": "Question Four",
+        "5": "Question Five",
+        "6": "Question Six",
+        "7": "Question Seven",
+        "8": "Question Eight",
+        "9": "Question Nine",
+        "10": "Question Ten"
+      }
     },
     "result": {
+      "title": "Result",
       "passed_title": "Congratulation Fighter",
       "failed_title": "The Battle was Stronger",
       "passed_subtitle": "nice work keep on",
       "failed_subtitle": "try again with another luck",
       "correct": "Right Answers",
       "xp_label": "XP",
+      "xp_points": "Experience Points",
       "coins_label": "Coins",
+      "summary": "Battle Summary",
       "next": "Next",
       "back": "Back To Files"
+    },
+    "summary": {
+      "title": "Battle Summary",
+      "subtitle": "Tap any question to see your answer",
+      "your_answer": "Your Answer",
+      "correct_answer": "Correct Answer",
+      "timeout": "Time ran out before you answered"
+    },
+    "scoring": {
+      "title": "How do we calculate?",
+      "xp_title": "Experience Points",
+      "xp_bullet_1": "Each question counts the seconds left on its timer, so the faster you answer, the more you earn.",
+      "xp_example": "30 seconds − 18 taken = +12 XP",
+      "xp_bullet_2": "Only the difference from your best run in the same battle is added. If you score lower or equal, nothing is added.",
+      "coins_title": "Coins",
+      "coins_half": "Passed half the questions",
+      "coins_80": "Scored 80% or more",
+      "coins_perfect": "All answers correct",
+      "coins_note": "Each tier counts once per battle, so the maximum is 50 coins per battle.",
+      "example": "Example: {text}"
     },
     "exit": {
       "title": "Are You Sure",

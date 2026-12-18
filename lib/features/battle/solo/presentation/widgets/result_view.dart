@@ -10,6 +10,7 @@ import 'package:elmohadra/core/widgets/app_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:lottie/lottie.dart';
 
 class ResultView extends StatelessWidget {
   final bool passed;
@@ -40,7 +41,7 @@ class ResultView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppPageHeader(title: "النتيجة", showBack: false),
+            AppPageHeader(title: 'battle.result.title'.tr(), showBack: false),
             appDivider(isDark: isDark),
             const Spacer(),
             _HeroCard(passed: passed, xpEarned: xpEarned),
@@ -190,7 +191,7 @@ class _ScoreCard extends StatelessWidget {
                   SizedBox(width: AppSpacing.xs.w),
                   Expanded(
                     child: Text(
-                      'ملخص الباتل',
+                      'battle.result.summary'.tr(),
                       style: AppTypography.bodyMedium(context)
                           .copyWith(color: AppColors.accent),
                     ),
@@ -277,54 +278,64 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = passed ? AppColors.success : AppColors.error;
     final theme = Theme.of(context).colorScheme;
-    return Material(
-      borderRadius: BorderRadius.circular(AppRadius.lg.r),
-      elevation: 4,
-      child: Container(
-        padding: EdgeInsets.all(AppSpacing.lg.r),
-        decoration: BoxDecoration(
-          color: theme.surface,
+    return Stack(
+      children: [
+        Material(
           borderRadius: BorderRadius.circular(AppRadius.lg.r),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: Container(
-                padding: EdgeInsets.all(AppSpacing.lg.w),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.12),
-                  border: Border.all(color: color.withValues(alpha: 0.5)),
-                ),
-                child: HugeIcon(
-                  icon: passed
-                      ? HugeIcons.strokeRoundedTrophy
-                      : HugeIcons.strokeRoundedSkull,
-                  color: color,
-                  size: 48.sp,
-                ),
-              ),
+          elevation: 4,
+          child: Container(
+            padding: EdgeInsets.all(AppSpacing.lg.r),
+            decoration: BoxDecoration(
+              color: theme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg.r),
             ),
-            SizedBox(height: AppSpacing.md.h),
-            Text(
-              (passed
-                      ? 'battle.result.passed_title'
-                      : 'battle.result.failed_title')
-                  .tr(),
-              textAlign: TextAlign.center,
-              style: AppTypography.screenTitle(context).copyWith(color: color),
-            ),
-            SizedBox(height: AppSpacing.xs.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    padding: EdgeInsets.all(AppSpacing.lg.w),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color.withValues(alpha: 0.12),
+                      border: Border.all(color: color.withValues(alpha: 0.5)),
+                    ),
+                    child: HugeIcon(
+                      icon: passed
+                          ? HugeIcons.strokeRoundedTrophy
+                          : HugeIcons.strokeRoundedSkull,
+                      color: color,
+                      size: 48.sp,
+                    ),
+                  ),
+                ),
+                SizedBox(height: AppSpacing.md.h),
+                Text(
+                  (passed
+                          ? 'battle.result.passed_title'
+                          : 'battle.result.failed_title')
+                      .tr(),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.screenTitle(context)
+                      .copyWith(color: color),
+                ),
+                SizedBox(height: AppSpacing.xs.h),
 
-            Text(
-              "+ $xpEarned",
-              style: AppTypography.screenTitle(context).copyWith(color: color),
+                Text(
+                  "+ $xpEarned",
+                  style: AppTypography.screenTitle(context)
+                      .copyWith(color: color),
+                ),
+                Text(
+                  'battle.result.xp_points'.tr(),
+                  style: AppTypography.cardTitle(context),
+                ),
+              ],
             ),
-            Text("نقاط الخبرة", style: AppTypography.cardTitle(context)),
-          ],
+          ),
         ),
-      ),
+        if (passed) Lottie.asset('assets/animations/animation.json'),
+      ],
     );
   }
 }

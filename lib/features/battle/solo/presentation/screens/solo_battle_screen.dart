@@ -132,24 +132,14 @@ Widget _handleStates({
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          "يلا !",
+          'battle.start.go'.tr(),
           style: AppTypography.screenTitle(context)
               .copyWith(color: AppColors.accent, fontSize: 92.sp),
         ),
 
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "استعد ",
-              style: AppTypography.muted(context).copyWith(fontSize: 24.sp),
-            ),
-
-            Text(
-              " للمعركة",
-              style: AppTypography.muted(context).copyWith(fontSize: 24.sp),
-            ),
-          ],
+        Text(
+          'battle.start.ready'.tr(),
+          style: AppTypography.muted(context).copyWith(fontSize: 24.sp),
         ),
       ],
     ),
@@ -165,7 +155,7 @@ Widget _handleStates({
     icon: HugeIcons.strokeRoundedRssError,
   ),
   BattleBriefReady() => BriefView(
-    title: 'المعركة',
+    title: 'battle.title'.tr(),
     questionsCount: state.questions.length,
     onStart: () => context.read<SoloBattleBloc>().add(StartCountdown()),
     onFriend: () {},

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
@@ -67,7 +68,7 @@ class ScoringSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'إزاي بنحسب؟',
+                            'battle.scoring.title'.tr(),
                             style: AppTypography.sectionTitle(context),
                           ),
                         ],
@@ -81,15 +82,11 @@ class ScoringSheet extends StatelessWidget {
                 _SheetSection(
                   icon: HugeIcons.strokeRoundedAiMagic,
                   color: AppColors.accent,
-                  title: 'نقاط الخبرة',
-                  children: const [
-                    _Bullet(
-                      'كل سؤال بيحسبلك الثواني اللي فاضلة من وقته يعني كل ما تجاوب أسرع، تكسب أكتر.',
-                    ),
-                    _ExampleRow('30 ثانية − 18 جاوبت فيها = +12 XP'),
-                    _Bullet(
-                      'اللي بيتضاف لرصيدك هو الفرق عن أحسن أداء ليك في نفس الباتل. لو جبت أقل من اللي جبته قبل كده او زيه، فمفيش إضافة.',
-                    ),
+                  title: 'battle.scoring.xp_title'.tr(),
+                  children: [
+                    _Bullet('battle.scoring.xp_bullet_1'.tr()),
+                    _ExampleRow('battle.scoring.xp_example'.tr()),
+                    _Bullet('battle.scoring.xp_bullet_2'.tr()),
                   ],
                 ),
 
@@ -98,21 +95,22 @@ class ScoringSheet extends StatelessWidget {
                 _SheetSection(
                   icon: HugeIcons.strokeRoundedCoinsDollar,
                   color: AppColors.warning,
-                  title: 'الكوينز',
-                  children: const [
-                    _CoinRow(label: 'عدّيت نص الأسئلة', amount: 10),
-                    _CoinRow(label: 'جبت 80% أو أكتر', amount: 15),
-                    _CoinRow(label: 'كل الأسئلة صح', amount: 25),
-                    _Note(
-                      'كل درجة مرة واحدة لكل باتل يعني أقصي حاجة 50 كوين تقدر تكسبهم في الباتل.',
+                  title: 'battle.scoring.coins_title'.tr(),
+                  children: [
+                    _CoinRow(label: 'battle.scoring.coins_half'.tr(), amount: 10),
+                    _CoinRow(label: 'battle.scoring.coins_80'.tr(), amount: 15),
+                    _CoinRow(
+                      label: 'battle.scoring.coins_perfect'.tr(),
+                      amount: 25,
                     ),
+                    _Note('battle.scoring.coins_note'.tr()),
                   ],
                 ),
 
                 SizedBox(height: AppSpacing.lg.h),
 
                 AppButton(
-                  title: 'تمام',
+                  title: 'battle.done'.tr(),
                   onTap: () => Navigator.of(context).pop(),
                   type: AppButtonType.primary,
                   isLoading: false,
@@ -220,7 +218,7 @@ class _ExampleRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.sm.r),
       ),
       child: Text(
-        "مثال : $text",
+        'battle.scoring.example'.tr(namedArgs: {'text': text}),
         textAlign: TextAlign.start,
         style: AppTypography.bodySmall(context)
             .copyWith(color: AppColors.accent, fontSize: 13.sp),

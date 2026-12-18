@@ -226,7 +226,7 @@ class _ScoringRow extends StatelessWidget {
               SizedBox(width: AppSpacing.xs.w),
               Expanded(
                 child: Text(
-                  'إزاي بنحسب الـ XP والكوينز؟',
+                  'battle.brief.scoring_link'.tr(),
                   style: AppTypography.bodyMedium(context)
                       .copyWith(color: AppColors.accent),
                 ),

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_duration.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
@@ -109,11 +110,11 @@ class _BattleSummarySheetState extends State<BattleSummarySheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'ملخص الباتل',
+                                'battle.summary.title'.tr(),
                                 style: AppTypography.sectionTitle(context),
                               ),
                               Text(
-                                'اضغط على أي سؤال تشوف إجابتك',
+                                'battle.summary.subtitle'.tr(),
                                 style: AppTypography.muted(context),
                               ),
                             ],
@@ -174,7 +175,7 @@ class _BattleSummarySheetState extends State<BattleSummarySheet> {
                   AppSpacing.lg.h,
                 ),
                 child: AppButton(
-                  title: 'تمام',
+                  title: 'battle.done'.tr(),
                   onTap: () => Navigator.of(context).pop(),
                   type: AppButtonType.primary,
                   isLoading: false,
@@ -312,8 +313,8 @@ class _AnswerCard extends StatelessWidget {
                                 if (_isTimeout)
                                   _AnswerRow(
                                     color: AppColors.warning,
-                                    label: 'إجابتك',
-                                    text: 'الوقت خلص قبل ما تجاوب',
+                                    label: 'battle.summary.your_answer'.tr(),
+                                    text: 'battle.summary.timeout'.tr(),
                                     icon: HugeIcons.strokeRoundedTimer02,
                                   )
                                 else
@@ -321,7 +322,7 @@ class _AnswerCard extends StatelessWidget {
                                     color: result.isCorrect
                                         ? AppColors.success
                                         : AppColors.error,
-                                    label: 'إجابتك',
+                                    label: 'battle.summary.your_answer'.tr(),
                                     keyLabel: result.chosenKey!.toUpperCase(),
                                     text: _choiceText(result.chosenKey),
                                   ),
@@ -329,7 +330,7 @@ class _AnswerCard extends StatelessWidget {
                                   SizedBox(height: AppSpacing.xs.h),
                                   _AnswerRow(
                                     color: AppColors.success,
-                                    label: 'الإجابة الصحيحة',
+                                    label: 'battle.summary.correct_answer'.tr(),
                                     keyLabel: result.correctKey.toUpperCase(),
                                     text: _choiceText(result.correctKey),
                                   ),
