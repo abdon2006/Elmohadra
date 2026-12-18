@@ -1,6 +1,6 @@
 # قرارات الباتل — المرجع الثابت
 
-آخر تحديث: 2026-12-07 · المصدر: مراجعة القرارات مع فريق العمل، مقابل `docs/memory/5 - Battle Design.txt`.
+آخر تحديث: 2026-12-18 · المصدر: مراجعة القرارات مع فريق العمل، مقابل `docs/memory/5 - Battle Design.txt`.
 
 ## 1. القرارات المتفق عليها
 
@@ -27,8 +27,11 @@
 | `battles.total_xp` | مجموع XP اللاعبين — للعرض بس |
 | محاولة ملغية (`expired`) | صفر XP وصفر coins |
 | عدّادات اليوزر | بتتحدث في وضع الصديق بس |
-| `time_taken` | من العميل + تحقق من السيرفر (فارق 5 ثواني) |
+| `time_taken` | بيتحسب على السيرفر من `battle_question_starts.started_at` (فارق 5 ثواني fallback) |
 | `start_battle` | تتنادى **بعد** العد التنازلي، لحظة ظهور أول سؤال |
+| `start_question` | تتنادى عند ظهور كل سؤال (بما فيهم الأول) — أول نداء بيكسب |
+| إعادة المحاولة | `answer_question` idempotent: نفس السؤال يرجع نفس الحكم |
+| retry من العميل | عند فشل شبكة/تايم أوت: 3 محاولات، والتوقف عند فشل مش قابل للإعادة |
 
 ### فرق عن الـ spec الأصلي
 
@@ -107,19 +110,26 @@ best_xp    = max(best_xp, xp_performance)
 
 ## 4. الوقت — `time_taken`
 
-العميل بيقيس الثواني من ظهور السؤال لحد الضغط. السيرفر مابيثقش فيه على طول:
+السيرفر هو اللي بيقيس الوقت، مش العميل.
 
 ```
-server_elapsed = now() - answered_at بتاع الإجابة السابقة
-                 (أو battles.created_at للسؤال الأول)
+started_at     = battle_question_starts.started_at  (أول start_question للسؤال)
+                 fallback: max(battle_answers.answered_at)
+                 fallback: battles.created_at
 
-لو رقم العميل أقل من server_elapsed بـ أكتر من 5 ثواني
-   → استخدم server_elapsed
+server_elapsed = now() - started_at
+
+time_taken     = clamp(p_time_taken, 0, questions.time)
+
+لو p_time_taken أقل من server_elapsed بـ أكتر من 5 ثواني
+   → استخدم server_elapsed (مقصوص على questions.time)
 غير كده
-   → استخدم رقم العميل (مقصوص على questions.time)
+   → استخدم p_time_taken
 ```
 
-- **اللاعب الشريف:** رقمه قريب من رقم السيرفر (السيرفر أطول دايماً بسبب الشبكة والأنيميشن) → بيتحسب رقمه، فالشبكة مش بتضره.
+- **ليه `start_question`؟** قبل كده كان المرجع آخر `answered_at` — يعني شاشة الـ reveal والوقفة بين الأسئلة كانت بتتحسب على السؤال الجاي. دلوقتي من لحظة ظهور السؤال.
+- **أول نداء بيكسب:** `on conflict (battle_id, question_id) do nothing` — مفيش طريقة لتفضي/تأخّر العدّاد بعد ما بدأ.
+- **اللاعب الشريف:** رقمه قريب من رقم السيرفر → بيتحسب رقمه.
 - **المتلاعب:** بيقول 0 والسيرفر شايف 20 → بيتحسبله 20.
 - أقصى غش ممكن = أقل من 5 ثواني في السؤال → **50 XP كحد أقصى** في الملف كله.
 
@@ -134,6 +144,7 @@ server_elapsed = now() - answered_at بتاع الإجابة السابقة
 | الدالة | المدخلات | بترجّع |
 |---|---|---|
 | `start_battle(p_file_id)` | ملف | `battle_id` |
+| `start_question(p_battle_id, p_question_id)` | المحاولة + السؤال | `void` (بتختم `started_at` بس) |
 | `answer_question(p_battle_id, p_question_id, p_chosen_key, p_time_taken)` | سؤال + اختيار | `is_correct`, `correct_key`, `time_taken` |
 | `finish_battle(p_battle_id)` | المحاولة | `correct_count`, `total_questions`, `passed`, `xp_performance`, `xp_earned`, `coins_earned` |
 
@@ -141,6 +152,7 @@ server_elapsed = now() - answered_at بتاع الإجابة السابقة
 
 ```
 start_battle
+  → start_question (لكل سؤال عند ظهوره)
   → answer_question × عدد الأسئلة
   → finish_battle
 ```
@@ -153,13 +165,19 @@ start_battle
 4. صف جديد: `type = 'solo'`, `status = 'in_progress'`
 5. ترجّع `battle_id`
 
+### `start_question`
+
+1. تحقق الهوية + المحاولة + `type = 'solo'` + `status = 'in_progress'`
+2. السؤال تابع لملف المحاولة؟
+3. `insert ... on conflict do nothing` في `battle_question_starts` — أول نداء بيكسب
+
 ### `answer_question`
 
 1. تحقق الهوية + المحاولة + `type = 'solo'` + `status = 'in_progress'`
 2. السؤال تابع لملف المحاولة؟
 3. لو متسجل قبل كده → ترجّع النتيجة المسجلة (idempotent)
 4. تقارن بـ `questions.answer` (العميل مش شايفها)
-5. تتحقق من الوقت (فوق)
+5. تتحقق من الوقت من `start_question` (فوق)
 6. تكتب صف في `battle_answers` وترجّع الحكم
 
 ### `finish_battle`
@@ -183,8 +201,8 @@ start_battle
 
 ### الأمان
 
-- التلات دوال `security definer` + `set search_path = public, pg_temp` — يعني بتتخطى RLS، فكل تحقق من الهوية والملكية جواها.
-- `grant execute` لـ `authenticated` بس.
+- الدوال الأربع `security definer` + `set search_path = public, pg_temp` — يعني بتتخطى RLS، فكل تحقق من الهوية والملكية جواها.
+- `grant execute` لـ `authenticated` بس؛ `battle_question_starts` عليه RLS ومفيش أي grants، الوصول ليه من الدوال بس.
 - الـ timeout مش بيتبعت من العميل أبداً.
 
 ---
@@ -220,8 +238,13 @@ primary key (user_id, file_id)
 | 9 | `best_xp` + `completed_at` nullable | `0013` |
 | 10 | `unique (user_id, source_type, source_id)` بدل المفتاح القديم | `0014` |
 | 11 | `battle_answers.answered_at` | `0015` |
+| 12 | جدول `battle_question_starts` (RLS بدون grants) | `0018` |
+| 13 | دالة `start_question` | `0019` |
+| 14 | `answer_question` v3 — الوقت من `start_question` + fallback | `0016` → `0020` |
+| 15 | ملف تجربة ١٠ أسئلة (شابتر الخوارزميات) | `0021` |
 
 ## 8. لسه مفتوح
 
 - **البوس**: الدوال والدرجات مش مبنية (Phase 4). الأرقام محسومة فوق.
 - **`win_condition_percentage`**: قيمة لكل بوس في الداتابيز، مش قرار في الكود.
+- **مؤجل بقرار المستخدم:** شرح كل إجابة، صوت الإجابة الصح، رسالة النتيجة النهائية، لوجو الدارك، عملة PNG — الشرح والصوت هيتظبطوا في سياق البوس (Chapter Boss / Subject Boss).
