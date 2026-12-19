@@ -8,8 +8,9 @@
 -- Run in the SQL editor (it runs as the table owner, so RLS does not apply).
 -- ============================================================================
 
-insert into public.colleges (id, name) values
-  ('c0000000-0000-4000-8000-000000000001', 'كلية الحاسبات')
+insert into public.colleges (id, name, is_active) values
+  ('c0000000-0000-4000-8000-000000000001', 'حاسبات وعلوم البيانات', true),
+  ('c0000000-0000-4000-8000-000000000002', 'برج العرب التكنولوجية', false)
 on conflict (id) do nothing;
 
 insert into public.subjects (id, title, academic_year, college_id) values
