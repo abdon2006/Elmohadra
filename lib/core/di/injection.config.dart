@@ -88,7 +88,19 @@ import '../../features/characters/domain/repositories/character_repository.dart'
 import '../../features/characters/domain/usecases/get_characters_usecase.dart'
     as _i951;
 import '../../features/characters/presentation/bloc/character_bloc.dart'
+    as _i205;
+import '../../features/colleges/data/datasources/college_remote_data_source.dart'
+    as _i43;
+import '../../features/colleges/data/datasources/college_remote_data_source_impl.dart'
     as _i204;
+import '../../features/colleges/data/repositories/college_repository_impl.dart'
+    as _i785;
+import '../../features/colleges/domain/repositories/college_repository.dart'
+    as _i808;
+import '../../features/colleges/domain/usecases/get_active_colleges_usecase.dart'
+    as _i681;
+import '../../features/colleges/presentation/cubits/college_cubit.dart'
+    as _i193;
 import '../../features/files/data/datasources/file_datasource.dart' as _i463;
 import '../../features/files/data/datasources/file_datasource_impl.dart'
     as _i1002;
@@ -145,6 +157,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i656.AudioPlayer>(
       () => registerModule.resultPlayer,
       instanceName: 'result',
+    );
+    gh.lazySingleton<_i43.CollegeRemoteDataSource>(
+      () => _i204.CollegeRemoteDataSourceImpl(
+        supabaseClient: gh<_i454.SupabaseClient>(),
+      ),
     );
     gh.lazySingleton<_i373.SoloBattleDatasource>(
       () => _i488.SoloBattleDatasourceImpl(
@@ -237,6 +254,16 @@ extension GetItInjectableX on _i174.GetIt {
         subjectRepository: gh<_i425.SubjectRepository>(),
       ),
     );
+    gh.lazySingleton<_i808.CollegeRepository>(
+      () => _i785.CollegeRepositoryImpl(
+        collegeRemoteDataSource: gh<_i43.CollegeRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i681.GetActiveCollegesUsecase>(
+      () => _i681.GetActiveCollegesUsecase(
+        collegeRepository: gh<_i808.CollegeRepository>(),
+      ),
+    );
     gh.factory<_i951.GetCharactersUsecase>(
       () => _i951.GetCharactersUsecase(
         characterRepository: gh<_i1057.CharacterRepository>(),
@@ -247,8 +274,8 @@ extension GetItInjectableX on _i174.GetIt {
         questionDatasource: gh<_i258.QuestionDatasource>(),
       ),
     );
-    gh.lazySingleton<_i204.CharacterBloc>(
-      () => _i204.CharacterBloc(
+    gh.lazySingleton<_i205.CharacterBloc>(
+      () => _i205.CharacterBloc(
         getCharactersUsecase: gh<_i951.GetCharactersUsecase>(),
       ),
     );
@@ -256,6 +283,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i170.GetChaptersUsecase(
         chapterRepository: gh<_i97.ChapterRepository>(),
       ),
+    );
+    gh.factory<_i193.CollegeCubit>(
+      () => _i193.CollegeCubit(gh<_i681.GetActiveCollegesUsecase>()),
     );
     gh.factory<_i604.GetQuestionsUsecase>(
       () => _i604.GetQuestionsUsecase(

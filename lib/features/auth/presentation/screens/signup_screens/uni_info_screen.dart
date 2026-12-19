@@ -1,12 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:elmohadra/core/constants/app_vaildators.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_animated_entry.dart';
-import 'package:elmohadra/core/widgets/app_text_field.dart';
+import 'package:elmohadra/features/auth/presentation/widgets/college_picker_widget.dart';
+import 'package:elmohadra/features/colleges/presentation/cubits/college_cubit.dart';
+import 'package:elmohadra/features/colleges/presentation/cubits/college_cubit_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UniInfoScreen extends StatefulWidget {
@@ -19,43 +21,31 @@ class UniInfoScreen extends StatefulWidget {
 }
 
 class UniInfoScreenState extends State<UniInfoScreen> {
-  final TextEditingController universityController = TextEditingController();
-
+  String? selectedCollegeId;
   int? selectedAcademicYear;
-  String? _universityError;
   String? _academicYearError;
-
-  @override
-  void initState() {
-    super.initState();
-    universityController.addListener(() {
-      setState(() {});
-      widget.onChanged?.call();
-    });
-  }
 
   List<int> academicYears = [1, 2, 3, 4];
 
   @override
-  void dispose() {
-    universityController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    context.read<CollegeCubit>().loadColleges();
   }
 
   bool validateInputs() {
     setState(() {
-      _universityError = AppValidators.university(universityController.text);
+      _academicYearError = null;
+
       if (selectedAcademicYear == null) {
         _academicYearError = '';
-      } else {
-        _academicYearError = null;
       }
     });
-    return _universityError == null && _academicYearError == null;
+    return _academicYearError == null;
   }
 
   bool isDisabled() =>
-      universityController.text.isEmpty || selectedAcademicYear == null;
+      selectedCollegeId == null || selectedAcademicYear == null;
 
   @override
   Widget build(BuildContext context) {
@@ -86,18 +76,31 @@ class UniInfoScreenState extends State<UniInfoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. حقل الكلية/الجامعة
                 AppAnimatedEntry(
-                  delay: Duration(milliseconds: 500),
-                  child: AppTextField(
-                    hint: "signup.step3.university_hint".tr(),
-                    label: "signup.step3.university_label".tr(),
-                    isPass: false,
-                    controller: universityController,
-                    errorText: _universityError,
+                  delay: Duration(milliseconds: 600),
+                  child: Text(
+                    "signup.step3.college_label".tr(),
+                    style: AppTypography.sectionTitle(context),
                   ),
                 ),
-
+                SizedBox(height: AppSpacing.sm.h),
+                BlocBuilder<CollegeCubit, CollegeCubitState>(
+                  builder: (_, state) {
+                    if (state.colleges.isNotEmpty) {
+                      return CollegePicker(
+                        colleges: state.colleges,
+                        selectedCollegeId: selectedCollegeId,
+                        onCollegeSelected: (collegeId) {
+                          setState(() {
+                            selectedCollegeId = collegeId;
+                          });
+                          widget.onChanged?.call();
+                        },
+                      );
+                    }
+                    return SizedBox();
+                  },
+                ),
                 SizedBox(height: AppSpacing.lg.h),
 
                 AppAnimatedEntry(
@@ -110,16 +113,20 @@ class UniInfoScreenState extends State<UniInfoScreen> {
                 SizedBox(height: AppSpacing.sm.h),
 
                 Wrap(
-                  spacing: 8.w,
-                  runSpacing: 10.h,
+                  spacing: AppSpacing.sm.w,
+                  runSpacing: AppSpacing.lg.h,
                   children: academicYears.map((year) {
                     final isSelected = selectedAcademicYear == year;
                     return AppAnimatedEntry(
                       delay: Duration(milliseconds: (year + 7) * 100),
                       child: ChoiceChip(
+                        elevation: isSelected ? 4 : 1,
+                        shadowColor: isSelected
+                            ? AppColors.accent
+                            : theme.onSurface,
                         label: Text(
                           "$year",
-                          style: AppTypography.bodySmall(context).copyWith(
+                          style: AppTypography.cardTitle(context).copyWith(
                             color: isSelected
                                 ? AppColors.onAccent
                                 : AppColors.lightTextMuted,
@@ -142,8 +149,8 @@ class UniInfoScreenState extends State<UniInfoScreen> {
                         ),
                         showCheckmark: false,
                         padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 8.h,
+                          horizontal: AppSpacing.sm.w,
+                          vertical: AppSpacing.sm.h,
                         ),
                         onSelected: (bool selected) {
                           setState(() {

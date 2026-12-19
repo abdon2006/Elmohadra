@@ -14,6 +14,7 @@ import 'package:elmohadra/features/auth/presentation/blocs/signup_cubit/signup_c
 import 'package:elmohadra/features/characters/domain/entities/character_entity.dart';
 import 'package:elmohadra/features/characters/presentation/bloc/character_bloc.dart';
 import 'package:elmohadra/features/characters/presentation/states/character_states.dart';
+import 'package:elmohadra/features/colleges/presentation/cubits/college_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -191,6 +192,14 @@ Widget buildInfoPreview({
   final theme = Theme.of(context).colorScheme;
   final isGoogle = state.password == null;
 
+  final college = context
+      .read<CollegeCubit>()
+      .state
+      .colleges
+      .where((c) => c.id == state.collegeId)
+      .toList()
+      .first;
+
   return AnimatedContainer(
     duration: AppDuration.normal,
     curve: AppCurves.standard,
@@ -265,17 +274,18 @@ Widget buildInfoPreview({
                   ),
                 ),
                 SizedBox(height: AppSpacing.md.h),
+                // College replaced university
                 AppAnimatedEntry(
                   delay: Duration(milliseconds: 4000),
                   child: Text(
-                    "signup.summary.university".tr(),
+                    "signup.summary.college".tr(),
                     style: AppTypography.muted(context),
                   ),
                 ),
                 AppAnimatedEntry(
                   delay: Duration(milliseconds: 4200),
                   child: Text(
-                    state.universityName,
+                    college.name,
                     style: AppTypography.cardTitle(context)
                         .copyWith(color: AppColors.accent),
                   ),

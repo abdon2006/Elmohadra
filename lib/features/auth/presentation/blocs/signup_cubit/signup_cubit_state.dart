@@ -5,16 +5,16 @@ class SignupCubitState extends Equatable {
   final String? password;
   final String name;
   final String nickName;
-  final String universityName;
   final int academicYear;
   final String avatarKey;
+  final String collegeId;
 
   const SignupCubitState({
     this.email = '',
     this.password,
     this.name = '',
     this.nickName = '',
-    this.universityName = '',
+    this.collegeId = '',
     this.academicYear = 1,
     this.avatarKey = '',
   });
@@ -24,7 +24,7 @@ class SignupCubitState extends Equatable {
     String? password,
     String? name,
     String? nickName,
-    String? universityName,
+    String? collegeId,
     int? academicYear,
     String? avatarKey,
   }) {
@@ -33,7 +33,7 @@ class SignupCubitState extends Equatable {
       password: password ?? this.password,
       name: name ?? this.name,
       nickName: nickName ?? this.nickName,
-      universityName: universityName ?? this.universityName,
+      collegeId: collegeId ?? this.collegeId,
       academicYear: academicYear ?? this.academicYear,
       avatarKey: avatarKey ?? this.avatarKey,
     );
@@ -45,7 +45,7 @@ class SignupCubitState extends Equatable {
     password,
     name,
     nickName,
-    universityName,
+    collegeId,
     academicYear,
     avatarKey,
   ];

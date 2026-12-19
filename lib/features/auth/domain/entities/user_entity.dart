@@ -7,7 +7,8 @@ class UserEntity extends Equatable {
   final String name;
   final String nickname;
   final String email;
-  final String university;
+  final String rankKey;
+  final String collegeId;
   final int academicYear;
   final int level;
   final int xp;
@@ -25,7 +26,8 @@ class UserEntity extends Equatable {
     required this.name,
     required this.nickname,
     required this.email,
-    required this.university,
+    required this.rankKey,
+    required this.collegeId,
     required this.academicYear,
     required this.level,
     required this.xp,
@@ -45,7 +47,8 @@ class UserEntity extends Equatable {
     name,
     nickname,
     email,
-    university,
+    rankKey,
+    collegeId,
     academicYear,
     level,
     xp,

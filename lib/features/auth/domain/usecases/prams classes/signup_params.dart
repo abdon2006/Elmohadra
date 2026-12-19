@@ -3,17 +3,17 @@ class SignupParams {
   final String nickName;
   final String? password;
   final String email;
-  final String university;
   final int academicYear;
   final String avatarKey;
+  final String collegeId;
 
   const SignupParams({
     required this.name,
     required this.nickName,
     this.password,
     required this.email,
-    required this.university,
     required this.academicYear,
     required this.avatarKey,
+    required this.collegeId,
   });
 }

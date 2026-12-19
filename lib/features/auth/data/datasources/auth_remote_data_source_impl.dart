@@ -85,9 +85,9 @@ class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
           'name': params.name,
           'nickname': params.nickName,
           'email': params.email,
-          'university': params.university,
           'academic_year': params.academicYear,
           'avatar_key': params.avatarKey,
+          'college_id': params.collegeId,
         })
         .select()
         .single();

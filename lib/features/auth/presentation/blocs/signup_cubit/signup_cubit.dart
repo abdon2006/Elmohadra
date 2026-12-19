@@ -18,12 +18,10 @@ class SignupCubit extends Cubit<SignupCubitState> {
   void updateNameData({required String name, required String nickName}) =>
       emit(state.copyWith(name: name, nickName: nickName));
 
-  void updateUniversityInfo({
-    required String universityName,
+  void updateCollegeInfo({
+    required String collegeId,
     required int academicYear,
-  }) => emit(
-    state.copyWith(universityName: universityName, academicYear: academicYear),
-  );
+  }) => emit(state.copyWith(collegeId: collegeId, academicYear: academicYear));
 
   void updateAvatarKey({required String avatarKey}) {
     emit(state.copyWith(avatarKey: avatarKey));

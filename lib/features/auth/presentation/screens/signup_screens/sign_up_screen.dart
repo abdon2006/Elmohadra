@@ -8,8 +8,8 @@ import 'package:elmohadra/core/theme/app_duration.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/theme/app_typography.dart';
-import 'package:elmohadra/core/widgets/app_toast.dart';
 import 'package:elmohadra/core/widgets/app_divider.dart';
+import 'package:elmohadra/core/widgets/app_toast.dart';
 import 'package:elmohadra/features/auth/domain/usecases/prams%20classes/signup_params.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/bloc/auth_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/events/auth_events.dart';
@@ -40,7 +40,7 @@ class SignUpScreen extends StatefulWidget {
 class _SignUpScreenState extends State<SignUpScreen> {
   final credentialFormKey = GlobalKey<CredentialScreenState>();
   final nameFormKey = GlobalKey<NameScreenState>();
-  final universityFormKey = GlobalKey<UniInfoScreenState>();
+  final collegeFormKey = GlobalKey<UniInfoScreenState>();
   final characterFormKey = GlobalKey<CharacterChoiceScreenState>();
   final summaryFormKey = GlobalKey<SummaryScreenState>();
   bool isFromGoogle = false;
@@ -62,7 +62,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         screens = [
           NameScreen(key: nameFormKey, onChanged: () => setState(() {})),
           UniInfoScreen(
-            key: universityFormKey,
+            key: collegeFormKey,
             onChanged: () => setState(() {}),
           ),
           CharacterChoiceScreen(
@@ -79,7 +79,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
           NameScreen(key: nameFormKey, onChanged: () => setState(() {})),
           UniInfoScreen(
-            key: universityFormKey,
+            key: collegeFormKey,
             onChanged: () => setState(() {}),
           ),
           CharacterChoiceScreen(
@@ -100,7 +100,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     } else if (currentWidget is NameScreen) {
       return nameFormKey.currentState?.validateInputs() ?? false;
     } else if (currentWidget is UniInfoScreen) {
-      return universityFormKey.currentState?.validateInputs() ?? false;
+      return collegeFormKey.currentState?.validateInputs() ?? false;
     } else if (currentWidget is CharacterChoiceScreen) {
       return characterFormKey.currentState?.validateInputs() ?? false;
     }
@@ -133,10 +133,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
           );
         }
       } else if (currentWidget is UniInfoScreen) {
-        final state = universityFormKey.currentState;
+        final state = collegeFormKey.currentState;
         if (state != null) {
-          cubit.updateUniversityInfo(
-            universityName: state.universityController.text.trim(),
+          cubit.updateCollegeInfo(
+            collegeId: state.selectedCollegeId ?? '',
             academicYear: state.selectedAcademicYear ?? 1,
           );
         }
@@ -159,7 +159,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               nickName: state.nickName,
               password: state.password,
               email: state.email,
-              university: state.universityName,
+              // collegeId replaced university - no free-text field anymore
+              collegeId: state.collegeId,
               academicYear: state.academicYear,
               avatarKey: state.avatarKey,
             ),
@@ -177,7 +178,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     } else if (currentWidget is NameScreen) {
       return nameFormKey.currentState?.isDisabled() ?? true;
     } else if (currentWidget is UniInfoScreen) {
-      return universityFormKey.currentState?.isDisabled() ?? true;
+      return collegeFormKey.currentState?.isDisabled() ?? true;
     } else if (currentWidget is CharacterChoiceScreen) {
       return characterFormKey.currentState?.isDisabled() ?? true;
     } else if (currentWidget is SummaryScreen) {
