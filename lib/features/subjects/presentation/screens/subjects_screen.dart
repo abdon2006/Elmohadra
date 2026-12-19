@@ -39,7 +39,10 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       year = auth.user.academicYear;
       context.read<SubjectBloc>().add(
         GetSubjectsEvent(
-          params: GetSubjectsParams(year: auth.user.academicYear),
+          params: GetSubjectsParams(
+            year: auth.user.academicYear,
+            collegeId: auth.user.collegeId,
+          ),
         ),
       );
     }

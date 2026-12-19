@@ -13,13 +13,10 @@ class SubjectDatasourceImpl extends SubjectDatasource {
 
   @override
   Future<List<SubjectEntity>> getSubjects(GetSubjectsParams params) async {
-    // TODO: we transform the 'eq' check to 'match' because we was planning to make the check with the
-    // TODO :  year and also with the college id to prevent appear the wrong subjects to different colleges
-    // TODO : but that need the userEntity To bee edited to carry the collegeID and we will do that later
     final res = await supabaseClient
         .from('subjects')
         .select('*, bosses(id,kind,files(id,user_file_progress(user_id)))')
-        .match({'academic_year': params.year})
+        .match({'academic_year': params.year, 'college_id': params.collegeId})
         .order('sort_order');
     return res.map((s) => SubjectModel.fromJson(s)).toList();
   }
