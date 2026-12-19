@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:elmohadra/core/widgets/app_loading_indicator.dart';
 import 'package:elmohadra/core/widgets/app_toast.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/bloc/auth_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/states/auth_states.dart';
@@ -22,7 +23,7 @@ class HomeScreen extends StatelessWidget {
             );
           }
         },
-        child: Center(child: Text("Home Screen")),
+        child: Center(child: AppLoadingIndicator()),
       ),
     );
   }

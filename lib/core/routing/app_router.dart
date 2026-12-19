@@ -10,7 +10,7 @@ import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/states/au
 import 'package:elmohadra/features/auth/presentation/blocs/SignIn%20Bloc/bloc/sign_in_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/SignUp%20Bloc/bloc/sign_up_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/signup_cubit/signup_cubit.dart';
-import 'package:elmohadra/features/auth/presentation/screens/home_screen.dart';
+import 'package:elmohadra/features/home/presentation/screens/home_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/sign_in_screen.dart';
