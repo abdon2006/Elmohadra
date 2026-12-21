@@ -110,6 +110,15 @@ import '../../features/files/domain/repositories/file_repository.dart' as _i563;
 import '../../features/files/domain/usecases/get_chapter_details_usecase.dart'
     as _i516;
 import '../../features/files/presentation/bloc/file_bloc.dart' as _i472;
+import '../../features/home/data/datasources/home_remote_data_source.dart'
+    as _i362;
+import '../../features/home/data/datasources/home_remote_data_source_impl.dart'
+    as _i819;
+import '../../features/home/data/repositories/home_repository_impl.dart'
+    as _i76;
+import '../../features/home/domain/repositories/home_repository.dart' as _i0;
+import '../../features/home/domain/usecases/get_home_usecase.dart' as _i837;
+import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/questions/data/datasources/questions_datasource.dart'
     as _i258;
 import '../../features/questions/data/datasources/questions_datasource_impl.dart'
@@ -165,6 +174,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i373.SoloBattleDatasource>(
       () => _i488.SoloBattleDatasourceImpl(
+        supabaseClient: gh<_i454.SupabaseClient>(),
+      ),
+    );
+    gh.lazySingleton<_i362.HomeRemoteDataSource>(
+      () => _i819.HomeRemoteDataSourceImpl(
         supabaseClient: gh<_i454.SupabaseClient>(),
       ),
     );
@@ -232,6 +246,11 @@ extension GetItInjectableX on _i174.GetIt {
         soloBattleRepository: gh<_i315.SoloBattleRepository>(),
       ),
     );
+    gh.lazySingleton<_i0.HomeRepository>(
+      () => _i76.HomeRepositoryImpl(
+        homeRemoteDataSource: gh<_i362.HomeRemoteDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i960.LocaleCubit>(
       () => _i960.LocaleCubit(gh<_i460.SharedPreferences>()),
     );
@@ -297,6 +316,9 @@ extension GetItInjectableX on _i174.GetIt {
         authRemoteDataSource: gh<_i107.AuthRemoteDataSource>(),
       ),
     );
+    gh.factory<_i837.GetHomeUsecase>(
+      () => _i837.GetHomeUsecase(homeRepository: gh<_i0.HomeRepository>()),
+    );
     gh.lazySingleton<_i563.FileRepository>(
       () =>
           _i682.FileRepositoryImpl(fileDatasource: gh<_i463.FileDatasource>()),
@@ -317,6 +339,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i93.SubjectBloc>(
       () =>
           _i93.SubjectBloc(getSubjectsUsecase: gh<_i464.GetSubjectsUsecase>()),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(getHomeUsecase: gh<_i837.GetHomeUsecase>()),
     );
     gh.factory<_i516.GetChapterDetailsUsecase>(
       () => _i516.GetChapterDetailsUsecase(

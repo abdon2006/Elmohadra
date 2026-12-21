@@ -10,7 +10,6 @@ import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/states/au
 import 'package:elmohadra/features/auth/presentation/blocs/SignIn%20Bloc/bloc/sign_in_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/SignUp%20Bloc/bloc/sign_up_bloc.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/signup_cubit/signup_cubit.dart';
-import 'package:elmohadra/features/home/presentation/screens/home_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:elmohadra/features/auth/presentation/screens/sign_in_screen.dart';
@@ -24,6 +23,8 @@ import 'package:elmohadra/features/battle/solo/presentation/bloc/solo_battle_eve
 import 'package:elmohadra/features/battle/solo/presentation/screens/solo_battle_screen.dart';
 import 'package:elmohadra/features/chapters/presentation/screens/chapters_screen.dart';
 import 'package:elmohadra/features/files/presentation/screens/files_screen.dart';
+import 'package:elmohadra/features/home/presentation/bloc/home_bloc.dart';
+import 'package:elmohadra/features/home/presentation/screens/home_screen.dart';
 import 'package:elmohadra/features/questions/domain/usecases/get_file_questions_usecase.dart';
 import 'package:elmohadra/features/subjects/presentation/screens/subjects_screen.dart';
 import 'package:elmohadra/features/user/presentation/screens/profile_screen.dart';
@@ -48,7 +49,10 @@ GoRouter appRouter(AuthNotifier authNotifier) {
             pageBuilder: (context, state) => buildPageTransition(
               context: context,
               state: state,
-              child: HomeScreen(),
+              child: BlocProvider(
+                create: (_) => getIt<HomeBloc>(),
+                child: HomeScreen(),
+              ),
             ),
           ),
           GoRoute(

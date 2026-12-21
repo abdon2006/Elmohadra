@@ -9,6 +9,11 @@ abstract class AppAssets {
   static const String finalChapterCard = 'assets/images/monster.webp';
   static const String normalChapterCard = 'assets/images/book.webp';
 
+  /// ===================== events ==============================
+  static const String boosEvent = 'assets/images/boss_event.webp';
+  static const String pvpEvent = 'assets/images/pvp_event.webp';
+  static const String storeEvent = 'assets/images/store_event.jpg';
+
   /// ===================== sounds ==============================
   static const String countdown = 'sound/countdown.ogg';
   static const String lose = 'sound/lose.ogg';

@@ -274,5 +274,26 @@
       "confirm": "اخرج من المعركة",
       "cancel": "كمّل المعركة"
     }
+  },
+  "home": {
+    "header_title": "المحاضرة",
+    "welcome": "أهلاً {name}!",
+    "college_year": "{college} · سنة {year}",
+    "level_label": "المستوى {level}",
+    "xp_label": "{xp} / {target}",
+    "xp_remaining": "{remaining} نقطة للمستوى الجاي",
+    "battles_label": "{count}",
+    "battles_sub": "معارك",
+    "rank_label": "#{rank}",
+    "rank_sub": "ترتيب الدفعة",
+    "continue_title": "اخر معاركك",
+    "continue_subject": "{subject}",
+    "continue_details": "{count} أسئلة",
+    "continue_button": "كمل رحلتك",
+    "start_new_button": "استكشف ",
+    "top3_title": "أوائل الدفعة",
+    "error_title": "حدث خطأ",
+    "continue_empty": "ابدأ أول ملف",
+    "win_sub": "نسبة الفوز"
   }
 }

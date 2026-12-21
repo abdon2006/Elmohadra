@@ -274,5 +274,26 @@
       "confirm": "Exit The Battle",
       "cancel": "Continue"
     }
+  },
+  "home": {
+    "header_title": "The Academy",
+    "welcome": "Hello {name}!",
+    "college_year": "{college} · Year {year}",
+    "level_label": "Level {level}",
+    "xp_label": "{xp} / {target}",
+    "xp_remaining": "{remaining} points to next level",
+    "battles_label": "{count}",
+    "battles_sub": "battles",
+    "rank_label": "#{rank}",
+    "rank_sub": "batch rank",
+    "continue_title": "Continue from where you stopped",
+    "continue_subject": "{subject}",
+    "continue_details": "{count} questions",
+    "continue_button": "Start the challenge",
+    "start_new_button": "Discover",
+    "top3_title": "Top 3 in the batch",
+    "error_title": "Something went wrong",
+    "continue_empty": "Start your first file",
+    "win_sub": "win rate"
   }
 }
