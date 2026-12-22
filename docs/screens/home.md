@@ -1,88 +1,107 @@
-# Home screen — agreed layout
+# Home screen — layout & data flow
 
-Status: layout agreed (final). Next: HomeBloc + first usecase (`get_batch_leaderboard`).
+Status: implemented (domain + data + presentation + cache). Last updated: 2026-12-22.
 
+```
 ┌──────────────────────────────────────┐
-│ المحاضرة 🔔                          │
+│ [Avatar] أهلاً عبدالله!        🔔     │
+│          حاسبات وعلوم البيانات · سنة 2 │
 ├──────────────────────────────────────┤
-│  [صورة الشخصية]  أهلاً عبدالله!        │
-│                  كلية الحاسبات · سنة 2 │
-├──────────────────────────────────────┤
-│ المستوى 7              🪙 1,240       │
-│ ████████████░░░░░░ 2,300 / 2,800     │
-│ 500 نقطة للمستوى القادم              │
+│ المستوى 3                     🪙 135  │
+│ ████████████░░░░░░ 365 / 600         │
+│ 235 نقطة للمستوى الجاي                │
 ├──────────────────────────────────────┤
 │ ┌───────────────┬───────────────┐    │
-│ │ 18            │ #8            │    │
-│ │ معارك          │ ترتيب الدفعة   │    │
+│ │ 7        │ #2        │ 71%  │    │
+│ │ معارك    │ ترتيب الدفعة │ نسبة الفوز │
 │ └───────────────┴───────────────┘    │
 ├──────────────────────────────────────┤
-│  [ إيفنتات — PageView يتحرك لوحده ]  │
-│  (صور بس دلوقتي، صفحة الإيفنتات لاحقاً) │
+│  [ إيفنتات — PageView يتحرك لوحده ]   │
+│  (3 صور: Boss / PvP / Store)          │
 ├──────────────────────────────────────┤
-│ ┌────────────────────────────────┐ │
-│ │ كمّل من حيث وقفت               │ │
-│ │ هياكل البيانات · الشابتر 2     │ │
-│ │ 10 أسئلة                       │ │
-│ │ [ ابدأ التحدي ]                │ │
-│ └────────────────────────────────┘ │
+│ ╭─ (شكل تذكرة) ──────────────────╮   │
+│ │ اخر معاركك                     │   │
+│ │ هياكل البيانات                 │   │
+│ │ [ كمل رحلتك ]                  │   │
+│ ╰────────────────────────────────╯   │
 ├──────────────────────────────────────┤
-│ أعلى 3 في الدفعة                      │
-│ 1. …  2. …  3. …                     │
+│ أوائل الدفعة                          │
+│ 🥇 الاسم الأول            XP         │
+│ 🥈 الاسم الثاني           XP         │
+│ 🥉 الاسم الثالث           XP         │
 ├──────────────────────────────────────┤
 │ bottom nav                           │
 └──────────────────────────────────────┘
+```
 
-## Why this shape
+## Widgets
 
-- Header title is "المحاضرة" with the notification bell. Bell action is unknown
-  for now — no behaviour attached.
-- Welcome card keeps "أهلاً عبدالله!" and puts the player's character avatar
-  (replacing the logo), plus college name and academic year.
-- One level card with a single clear XP bar (level, coins, xp, xp to next level).
-- Stat row: battles count + batch rank (streak dropped).
-- Auto-sliding events carousel (PageView) right after the stat row — images only
-  for now; a real events page comes later.
-- "كمّل من حيث وقفت" hero card stays.
-- "كمّل مراجعتك" — removed.
-- "تحدي اليوم" — replaced by "أعلى 3 في الدفعة".
+`HomeScreen` → `AnimatedSwitcher` بين 3 حالات:
 
-## Data sources per block
+| الحالة | العرض |
+|---|---|
+| `HomeLoading` | `Skeletonizer` على `HomeContent(homeData: HomeDataEntity.dummy())` |
+| `HomeError` | `AppStateMessage` + `AppErrorTitleMapper.toKey(failure).tr()` |
+| `HomeLoaded` | `HomeContent(homeData: state.homeData)` |
 
-| Block | Source | Formula / notes |
+`HomeContent` (SingleChildScrollView، ترتيب رأسي):
+
+1. **`HomeHeader`** — أفاتار اللاعب (من `characters.image_url`) + «أهلاً {name}!» + «{college} · سنة {year}» + زر الإشعارات (جرس — لسه بدون وظيفة).
+2. **`appDivider`**
+3. **`LevelCard`** — رقم المستوى + الكوينز + شريط XP بأنيميشن (`TweenAnimationBuilder`) + `xp_label` + `xp_remaining` + أيقونة مائية (`Iconsax.game`).
+4. **`StatRow`** — 3 عناصر: عدد المعارك `total_battles`، الترتيب `#rn`، نسبة الفوز `won * 100 ~/ total` (بتحمي من القسمة على صفر) + أيقونة مائية (`Iconsax.medal_star`).
+5. **`EventCarousel`** — `PageView` (viewportFraction 0.85) بيتحرك أوتوماتيك كل 5 ثواني + `SmoothPageIndicator`، الصور من `AppAssets.boosEvent/pvpEvent/storeEvent` — الصفحة الفعلية للإيفنتات لسه مش موجودة.
+6. **`ContinueCard`** — بشكل تذكرة (`TicketShapeBorder`) + أيقونة مائية (`Iconsax.medal`):
+   - لو `lastFile != null`: «اخر معاركك» + اسم المادة + زر «كمل رحلتك» → `context.go('/subjects/${file.subjectId}/chapters', extra: file.subjectTitle)`.
+   - لو `lastFile == null`: «ابدأ أول معركة» + زر «استكشف » → `context.go(AppRoutes.subjects)`.
+7. **`TopThreeBlock`** — أول 3 في الدفعة من نفس الـ RPC (اسم + XP + ميداليات ذهب/فضة/برونز).
+
+## Data sources (`HomeRemoteDataSourceImpl`)
+
+| البلوك | المصدر | ملاحظات |
 |---|---|---|
-| College name | colleges list (CollegeCubit) matched on `users.college_id` | `college.name` |
-| Avatar image | character record matched on `users.avatar_key` | image URL from character entity |
-| Welcome text | `users.name` | "أهلاً {name}!" |
-| Academic year | `users.academic_year` | "سنة {academic_year}" |
-| Level | `users.level` | — |
-| Coins | `users.coins` | — |
-| XP bar | `users.xp` | current = `xp`, target = `50 × (L+1) × L` where L = level |
-| XP to next level | `users.xp` | `target − xp` |
-| Battles | `users.total_battles` | — |
-| Batch rank | `get_batch_leaderboard(college_id, academic_year)` | row where `id = user.id` → `rn` |
-| Top 3 in batch | same RPC | first 3 rows |
-| "كمّل من حيث وقفت" | `users.last_file_id` → file → subject + question count | null → empty state ("ابدأ أول ملف") |
-| Events carousel | static placeholder images for now | auto-scroll PageView — no logic yet |
+| اليوزر | `users` where `id = userId` | `name, nickname, level, xp, coins, total_battles, won_battles, defeat_battles, draw_battles, rank_key, college_id, academic_year, avatar_key, last_file_id` |
+| الأفاتار | `characters` where `key = avatar_key` | `image_url` |
+| الكلية | `colleges` where `id = college_id` | `name` |
+| ترتيب الدفعة + أنا | RPC `get_batch_leaderboard(p_college_id, p_academic_year)` | نفس الكلية + السنة، `status='active'`، `xp desc` ثم `created_at asc`؛ بناخد صف `id = user.id` → `ownRank.rn`، وأول 3 → `topThree` |
+| XP bar | `users.xp` / `users.level` | target = `50 × L × (L+1)` (نفس منحنى `level_for_xp` على السيرفر) |
+| نسبة الفوز | `users.won_battles` / `total_battles` | `won * 100 ~/ total` وإلا 0 |
+| «كمّل» | `users.last_file_id` → `files` → `file_questions` → `questions_public.subject_id` → `subjects` | `subjectTitle` من `subjects.title`، `questionCount` = عدد أسئلة الملف، `subjectId` للـ navigation |
+| الإيفنتات | أصول ثابتة (`boss_event.webp`, `pvp_event.webp`, `store_event.jpg`) | بدون بيانات من السيرفر |
+
+`last_file_id` بيتكتب على السيرفر من `start_battle` (`migrations/0025`) أول ما اللاعب يبدأ محاولة على ملف.
+
+## State management / caching
+
+- `HomeBloc` (`@injectable` — factory لكل route) بياخد `GetHomeUsecase` + `HomeCache`.
+- `LoadHomeEvent`:
+  1. لو فيه كاش لنفس `userId` → يطلع `HomeLoaded` بالكاش فوراً (مفيش skeleton).
+  2. يجيب الداتا الجديدة من السيرفر.
+  3. نجاح → يكتب الكاش (`HomeCache.write(fresh.user.id, fresh)`) ويطلع `HomeLoaded` بالجديد.
+  4. فشل → لو مفيش كاش يطلع `HomeError`؛ لو فيه كاش يفضل على الكاش بدون ما يزعّج المستخدم.
+- `HomeCache` (`@singleton`, `home_cache.dart`) بيحفظ `HomeDataEntity` + `userId` في الذاكرة (مش persistent).
+- `AuthBloc` بيفضي الكاش عند نجاح `SignOut` (`HomeCache.clear()`).
+- `HomeScreen` بيعمل `_load()` في `initState`، وبـ `BlocListener` بـ `listenWhen` بيحمّل لما اليوزر يتحول لـ `AuthAuthenticated` (أو يتغير `user.id`).
+- `loadHomeEvent` مبقتش تمنع التحديث لو الحالة `HomeLoaded` — كل دخول للشاشة بيعمل refresh في الخلفية.
 
 ## Decided
 
 - **Streak — dropped.** Not in the MVP feature list.
-- **"تحدي اليوم" — replaced by "أعلى 3 في الدفعة".**
-- **Hero duration — dropped.** Hero shows subject + chapter/file + question count.
-- **"كمّل من حيث وقفت" — kept**, with `users.last_file_id`, written by
-  `start_battle` (v2) when the app opens a file.
-- **Notification bell** — icon only, no action for now.
-- **Events carousel** — auto-sliding PageView of images; static now, real events
-  page later.
-- **Ranks** (6): مبتدئ L1–5 · متمرن L6–10 · محترف L11–19 · خبير L20–34 ·
-  أسطورة L35–49 · قاهر L50+.
+- **"تحدي اليوم" — replaced by "أوائل الدفعة".**
+- **"كمّل مراجعتك" — removed.**
+- **"كمّل من حيث وقفت" — kept**, with `users.last_file_id`, written by `start_battle`.
+- **Stats:** battles + batch rank + win % (3 items).
+- **Notification bell** — icon only, no action for now (`onNotificationTap` is empty + TODO).
+- **Events carousel** — auto-sliding PageView of images; static now, real events page later.
+- **Ranks** (6): مبتدئ L1–5 · متمرن L6–10 · محترف L11–19 · خبير L20–34 · أسطورة L35–49 · قاهر L50+.
 - **Level curve**: cost L→L+1 = `100×L`; cumulative to L = `50·L·(L−1)`.
 - **"الدفعة" scope**: same college + same academic year.
-- **"كمّل مراجعتك" — removed.**
+- **Win %**: `won_battles / total_battles` (السولو بيدخل في العدّادات من `finish_battle` v3).
 
 ## Open items
 
-1. `RefreshUserEvent` in AuthBloc (dispatch on BattleFinished) — after battle.
-2. Events carousel: which placeholder images to use.
-3. `last_seen_at` UI — postponed until streak is revisited.
+1. زر الإشعارات (الجرس) — محتاج شاشة/سلوك (`TODO` في `home_screen.dart`).
+2. الإيفنتات — صفحة إيفنتات حقيقية بدل الصور الثابتة.
+3. `RefreshUserEvent` في `AuthBloc` (dispatch بعد انتهاء الباتل) — عشان الداتا تتحدث فوراً لو الشاشة فضلت مفتوحة.
+4. رابط/حالة زر «كمّل» دلوقتي بيودي لشاشات الشابترز بتاعة المادة؛ هل المفروض يفتح الملف نفسه مباشرة (Solo Battle)؟
+5. `last_seen_at` UI — postponed until streak is revisited.
