@@ -48,6 +48,6 @@ class AuthRepositoryImpl extends AuthRepository {
       guard(() => authRemoteDataSource.sendResetPasswordLink(email));
 
   @override
-  Future<Either<Failure, void>> resetPassword(String newPassword) async =>
+  Future<Either<Failure, void>> resetPassword(String newPassword) =>
       guard(() => authRemoteDataSource.resetPassword(newPassword));
 }
