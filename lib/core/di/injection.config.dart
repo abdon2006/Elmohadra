@@ -119,6 +119,7 @@ import '../../features/home/data/repositories/home_repository_impl.dart'
 import '../../features/home/domain/repositories/home_repository.dart' as _i0;
 import '../../features/home/domain/usecases/get_home_usecase.dart' as _i837;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
+import '../../features/home/presentation/bloc/home_cache.dart' as _i994;
 import '../../features/questions/data/datasources/questions_datasource.dart'
     as _i258;
 import '../../features/questions/data/datasources/questions_datasource_impl.dart'
@@ -158,6 +159,7 @@ extension GetItInjectableX on _i174.GetIt {
       preResolve: true,
     );
     gh.factory<_i578.SignupCubit>(() => _i578.SignupCubit());
+    gh.singleton<_i994.HomeCache>(() => _i994.HomeCache());
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
     gh.lazySingleton<_i656.AudioPlayer>(
       () => registerModule.sfxPlayer,
@@ -341,7 +343,10 @@ extension GetItInjectableX on _i174.GetIt {
           _i93.SubjectBloc(getSubjectsUsecase: gh<_i464.GetSubjectsUsecase>()),
     );
     gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(getHomeUsecase: gh<_i837.GetHomeUsecase>()),
+      () => _i202.HomeBloc(
+        getHomeUsecase: gh<_i837.GetHomeUsecase>(),
+        cache: gh<_i994.HomeCache>(),
+      ),
     );
     gh.factory<_i516.GetChapterDetailsUsecase>(
       () => _i516.GetChapterDetailsUsecase(

@@ -11,6 +11,7 @@ import 'package:elmohadra/features/auth/domain/usecases/send_reset_password_link
 import 'package:elmohadra/features/auth/domain/usecases/signout_usecase.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/events/auth_events.dart';
 import 'package:elmohadra/features/auth/presentation/blocs/Auth%20Bloc/states/auth_states.dart';
+import 'package:elmohadra/features/home/presentation/bloc/home_cache.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -100,6 +101,7 @@ class AuthBloc extends Bloc<AuthEvents, AuthStates> {
       emit(AuthLoading());
       final res = await signoutUsecase(NoParams());
       res.fold((failure) => emit(AuthError(failure: failure)), (success) {
+        getIt<HomeCache>().clear();
         emit(AuthUnAuthenticated());
       });
     });

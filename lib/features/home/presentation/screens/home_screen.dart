@@ -42,6 +42,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthStates>(
+      listenWhen: (prev, next) =>
+          next is AuthAuthenticated &&
+          (prev is! AuthAuthenticated || prev.user.id != next.user.id),
+
       listener: (_, state) {
         if (state is AuthAuthenticated && state.isGoogleSignIn) {
           AppToast.show(
@@ -50,8 +54,6 @@ class _HomeScreenState extends State<HomeScreen> {
             description: "toast.google_success_sub".tr(),
             type: AppToastType.success,
           );
-        }
-        if (state is AuthAuthenticated) {
           _load();
         }
       },
