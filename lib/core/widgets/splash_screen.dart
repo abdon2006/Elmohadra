@@ -4,6 +4,7 @@ import 'package:elmohadra/core/theme/app_spacing.dart';
 import 'package:elmohadra/core/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -31,8 +32,9 @@ class _SplashScreenState extends State<SplashScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              'assets/images/inSplash_screen.webp',
+            child: Lottie.asset(
+              'assets/animations/logo/line-draw-logo.json',
+              repeat: false,
               fit: BoxFit.contain,
             ),
           ),

@@ -1,7 +1,6 @@
-import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:lottie/lottie.dart';
 
 class AppLoadingIndicator extends StatelessWidget {
   final Color? color;
@@ -12,10 +11,10 @@ class AppLoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SpinKitDancingSquare(
-      duration: Duration(seconds: duration ?? 1),
-      size: size ?? 48.sp,
-      color: color ?? AppColors.accent,
+    return SizedBox(
+      height: size ?? 82.w,
+      width: size ?? 82.w,
+      child: Lottie.asset('assets/animations/morphing-shape.json'),
     );
   }
 }
