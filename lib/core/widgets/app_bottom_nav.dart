@@ -26,12 +26,8 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme
-        .of(context)
-        .colorScheme;
-    final bottomInset = MediaQuery
-        .paddingOf(context)
-        .bottom;
+    final scheme = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final barHeight = 70.h + bottomInset;
     final fabSize = 62.w;
     final ringSize = fabSize + 12.w;
@@ -51,6 +47,7 @@ class AppBottomNav extends StatelessWidget {
             height: barHeight,
             child: CustomPaint(
               painter: _NotchPainter(
+                color: scheme.surface,
                 glowColor: AppColors.accent,
                 cornerRadius: AppRadius.lg.r,
                 cornerDrop: 14.h,
@@ -74,8 +71,8 @@ class AppBottomNav extends StatelessWidget {
                         onTap: () => onTap(i),
                         behavior: HitTestBehavior.opaque,
                         child: AnimatedScale(
-                          scale: isSelected ? 1.08 : 1,
-                          duration: const Duration(milliseconds: 200),
+                          scale: isSelected ? 1.1 : 1,
+                          duration: const Duration(milliseconds: 300),
                           curve: Curves.easeOut,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -90,15 +87,16 @@ class AppBottomNav extends StatelessWidget {
                                 duration: const Duration(milliseconds: 200),
                                 style: AppTypography.bodyMedium(context)
                                     .copyWith(
-                                  fontSize: 10.sp,
-                                  height: 1.2,
-                                  color: color,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                ),
+                                      fontSize: 12.sp,
+                                      height: 1.2,
+                                      color: color,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                    ),
                                 child: Text(item.labelKey.tr()),
                               ),
+                              SizedBox(height: 7.h),
                             ],
                           ),
                         ),
@@ -127,24 +125,17 @@ class _CenterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme
-        .of(context)
-        .colorScheme;
     return Container(
       width: size + 12.w,
       height: size + 12.w,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: scheme.surface,
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.25),
-          width: 1,
-        ),
+
         boxShadow: [
           BoxShadow(
             color: AppColors.accent.withValues(alpha: 0.45),
-            blurRadius: 22,
+            blurRadius: 18,
             spreadRadius: 1,
           ),
         ],
@@ -200,9 +191,9 @@ class _NotchPainter extends CustomPainter {
 
     return Path()
       ..moveTo(0, cornerDrop + r)
-    // left corner
+      // left corner
       ..cubicTo(0, cornerDrop + r * 0.45, r * 0.45, cornerDrop, r, cornerDrop)
-    // rise to the left crest
+      // rise to the left crest
       ..cubicTo(
         r + (crestLeft - r) * 0.45,
         cornerDrop,
@@ -211,11 +202,11 @@ class _NotchPainter extends CustomPainter {
         crestLeft,
         0,
       )
-    // crest into the cradle
+      // crest into the cradle
       ..lineTo(cx - notchHalf, 0)
-    // left wall of the cradle
+      // left wall of the cradle
       ..cubicTo(cx - notchHalf * 0.42, 0, cx, notchDepth * 0.42, cx, notchDepth)
-    // right wall of the cradle
+      // right wall of the cradle
       ..cubicTo(
         cx,
         notchDepth * 0.42,
@@ -225,7 +216,7 @@ class _NotchPainter extends CustomPainter {
         0,
       )
       ..lineTo(crestRight, 0)
-    // descend to the right corner
+      // descend to the right corner
       ..cubicTo(
         crestRight + (w - r - crestRight) * 0.35,
         0,
@@ -233,7 +224,8 @@ class _NotchPainter extends CustomPainter {
         cornerDrop,
         w - r,
         cornerDrop,
-      )..cubicTo(
+      )
+      ..cubicTo(
         w - r * 0.45,
         cornerDrop,
         w,
@@ -247,7 +239,8 @@ class _NotchPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     return Path.from(_buildTopEdge(size))
-      ..lineTo(w, h)..lineTo(0, h)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
       ..close();
   }
 
@@ -282,8 +275,7 @@ class _NotchPainter extends CustomPainter {
     canvas.drawPath(path.shift(const Offset(0, 8)), shadow);
 
     // Fill
-    canvas.drawPath(path, Paint()
-      ..color = color);
+    canvas.drawPath(path, Paint()..color = color);
 
     // Top edge: the glow is strongest under the button and fades out
     // toward the corners, so the red reflection stays around the FAB only.
@@ -306,9 +298,9 @@ class _NotchPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _NotchPainter oldDelegate) =>
       oldDelegate.color != color ||
-          oldDelegate.glowColor != glowColor ||
-          oldDelegate.cornerRadius != cornerRadius ||
-          oldDelegate.cornerDrop != cornerDrop ||
-          oldDelegate.notchHalf != notchHalf ||
-          oldDelegate.notchDepth != notchDepth;
+      oldDelegate.glowColor != glowColor ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      oldDelegate.cornerDrop != cornerDrop ||
+      oldDelegate.notchHalf != notchHalf ||
+      oldDelegate.notchDepth != notchDepth;
 }
