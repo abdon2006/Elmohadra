@@ -6,6 +6,7 @@ import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class StatRow extends StatelessWidget {
@@ -30,38 +31,49 @@ class StatRow extends StatelessWidget {
     return Material(
       borderRadius: BorderRadius.circular(AppRadius.md.r),
       elevation: 2,
-      child: Container(
-        padding: EdgeInsets.all(AppSpacing.md.r),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.md.r),
-          color: Theme.of(context).colorScheme.surface,
-        ),
-        child: Row(
-          children: [
-            _statItem(
-              icon: HugeIcons.strokeRoundedSwords,
-              context: context,
-              label: 'home.battles_label'.tr(
-                namedArgs: {'count': '$totalBattles'},
-              ),
-              subLabel: 'home.battles_sub'.tr(),
+      child: Stack(
+        children: [
+          Container(
+            padding: EdgeInsets.all(AppSpacing.md.r),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md.r),
+              color: Theme.of(context).colorScheme.surface,
             ),
-            _divider(context),
-            _statItem(
-              icon: HugeIcons.strokeRoundedMedal01,
-              context: context,
-              label: 'home.rank_label'.tr(namedArgs: {'rank': '$rankNumber'}),
-              subLabel: 'home.rank_sub'.tr(),
+            child: Row(
+              children: [
+                _statItem(
+                  icon: HugeIcons.strokeRoundedSwords,
+                  context: context,
+                  label: 'home.battles_label'.tr(
+                    namedArgs: {'count': '$totalBattles'},
+                  ),
+                  subLabel: 'home.battles_sub'.tr(),
+                ),
+                _divider(context),
+                _statItem(
+                  icon: HugeIcons.strokeRoundedMedal01,
+                  context: context,
+                  label: 'home.rank_label'.tr(
+                    namedArgs: {'rank': '$rankNumber'},
+                  ),
+                  subLabel: 'home.rank_sub'.tr(),
+                ),
+                _divider(context),
+                _statItem(
+                  icon: HugeIcons.strokeRoundedCircleCheck,
+                  context: context,
+                  label: '$winPercent%',
+                  subLabel: 'home.win_sub'.tr(),
+                ),
+              ],
             ),
-            _divider(context),
-            _statItem(
-              icon: HugeIcons.strokeRoundedCircleCheck,
-              context: context,
-              label: '$winPercent%',
-              subLabel: 'home.win_sub'.tr(),
-            ),
-          ],
-        ),
+          ),
+          Positioned(
+            right: -AppSpacing.md.w,
+            top: -AppSpacing.md.h,
+            child: _FloatingIcon(),
+          ),
+        ],
       ),
     );
   }
@@ -96,4 +108,23 @@ Widget _divider(BuildContext context) {
     margin: EdgeInsets.symmetric(horizontal: AppSpacing.xs.h),
     color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
   );
+}
+
+class _FloatingIcon extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Skeleton.ignore(
+      child: Transform.rotate(
+        angle: -0.3,
+        child: Icon(
+          Iconsax.medal_star,
+          size: 150.sp,
+          color: isDark
+              ? AppColors.onAccent.withValues(alpha: 0.05)
+              : AppColors.accent.withValues(alpha: 0.1),
+        ),
+      ),
+    );
+  }
 }

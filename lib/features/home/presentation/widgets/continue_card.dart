@@ -9,7 +9,7 @@ import 'package:elmohadra/features/home/presentation/widgets/ticket_shape_border
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class ContinueCard extends StatelessWidget {
@@ -29,8 +29,8 @@ class ContinueCard extends StatelessWidget {
         children: [
           if (file != null)
             Positioned(
-              left: AppSpacing.xxl.w,
-              top: AppSpacing.xl.h,
+              left: -AppSpacing.md.w,
+              top: -AppSpacing.md.h,
               child: _FloatingSwordIcon(),
             ),
           Padding(
@@ -94,25 +94,17 @@ class ContinueCard extends StatelessWidget {
 class _FloatingSwordIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Skeleton.ignore(
-      child: Container(
-        width: 40.w,
-        height: 40.w,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.accent.withValues(alpha: 0.25),
-              blurRadius: 16,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: HugeIcon(
-          icon: HugeIcons.strokeRoundedSword01,
-          size: 32.sp,
-          color: AppColors.accent,
+      child: Transform.rotate(
+        angle: 0.3,
+
+        child: Icon(
+          Iconsax.medal,
+          size: 150.sp,
+          color: isDark
+              ? AppColors.onAccent.withValues(alpha: 0.05)
+              : AppColors.accent.withValues(alpha: 0.1),
         ),
       ),
     );
