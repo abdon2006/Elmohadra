@@ -97,11 +97,11 @@ class _FloatingSwordIcon extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Skeleton.ignore(
       child: Transform.rotate(
-        angle: 0.3,
+        angle: -0.3,
 
         child: Icon(
-          Iconsax.medal,
-          size: 150.sp,
+          Iconsax.gameboy,
+          size: 120.sp,
           color: isDark
               ? AppColors.onAccent.withValues(alpha: 0.05)
               : AppColors.accent.withValues(alpha: 0.1),

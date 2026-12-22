@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:elmohadra/core/theme/app_colors.dart';
 import 'package:elmohadra/core/theme/app_radius.dart';
 import 'package:elmohadra/core/theme/app_spacing.dart';
@@ -10,8 +9,13 @@ import 'package:hugeicons/hugeicons.dart';
 
 class TopThreeBlock extends StatelessWidget {
   final List<BatchEntryEntity> topThree;
+  final BatchEntryEntity? ownRank;
 
-  const TopThreeBlock({super.key, required this.topThree});
+  const TopThreeBlock({
+    super.key,
+    required this.topThree,
+    required this.ownRank,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,24 +24,17 @@ class TopThreeBlock extends StatelessWidget {
         ? AppColors.darkTextMuted.withValues(alpha: 0.15)
         : AppColors.lightTextMuted.withValues(alpha: 0.15);
     final divider = isDark ? AppColors.darkDivider : AppColors.lightDivider;
-
     return Material(
       elevation: 2,
       borderRadius: BorderRadius.circular(AppRadius.md.r),
       color: Theme.of(context).colorScheme.surface,
       child: Padding(
-        padding: EdgeInsets.all(AppSpacing.md.w),
+        padding: EdgeInsets.all(AppSpacing.sm.r),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'home.top3_title'.tr(),
-              style: AppTypography.sectionTitle(context)
-                  .copyWith(color: AppColors.accent),
-            ),
-            SizedBox(height: AppSpacing.md.h),
             for (int i = 0; i < topThree.length; i++) ...[
-              _TopThreeRow(entry: topThree[i], muted: muted),
+              _TopThreeRow(ownRank: ownRank, entry: topThree[i], muted: muted),
               if (i < topThree.length - 1) Divider(height: 1, color: divider),
             ],
           ],
@@ -48,14 +45,18 @@ class TopThreeBlock extends StatelessWidget {
 }
 
 class _TopThreeRow extends StatelessWidget {
-  static const _gold = Color(0xFFFFC107);
+  static const _gold = Colors.amber;
   static const _silver = Color(0xFFC0C0C0);
   static const _bronze = Color(0xFFCD7F32);
-
   final BatchEntryEntity entry;
   final Color muted;
+  final BatchEntryEntity? ownRank;
 
-  const _TopThreeRow({required this.entry, required this.muted});
+  const _TopThreeRow({
+    required this.entry,
+    required this.muted,
+    required this.ownRank,
+  });
 
   bool get _isFirst => entry.rn == 1;
 
@@ -72,10 +73,20 @@ class _TopThreeRow extends StatelessWidget {
     _ => HugeIcons.strokeRoundedMedalThirdPlace,
   };
 
+  bool get isMe => ownRank?.id == entry.id;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: AppSpacing.sm.h),
+    return Container(
+      margin: EdgeInsets.symmetric(vertical: AppSpacing.xs.h),
+      padding: EdgeInsets.symmetric(
+        vertical: AppSpacing.sm.h,
+        horizontal: AppSpacing.sm.w,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.md.r),
+        color: isMe ? _rankColor.withValues(alpha: 0.25) : Colors.transparent,
+      ),
       child: Row(
         children: [
           Container(
