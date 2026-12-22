@@ -4,6 +4,11 @@
 > - `supabase/migrations/0001` → `0013`
 > - سلوك Postgres (RLS) و PostgREST (اللي Supabase بيشتغل فوقه)
 >
+> **تحديث 2026-12-22:** اللي بعد `0013` (خصوصًا `0022`–`0026`) عدّل grants/دوال
+> `users`: `university` اتشال و`college_id` دخل، و`rank_key` اتضاف، ودوال
+> `level_for_xp`/`rank_for_level`/`grant_xp`/`start_question`/`get_batch_leaderboard`
+> اتضافوا. المرجع الحيّ للوضع الحالي هو `supabase/schema/README.md`.
+>
 > الهدف: تعرف **مين بيمنع إيه**، وإزاي تشخّص أي مشكلة صلاحيات بسرعة.
 > الملف مرتب بالترتيب المنطقي اللي الطلب بيمشي بيه فعلًا.
 
@@ -117,9 +122,9 @@ Supabase بيصدر JWT فيه:
 ### 4.2 Column-level — السلاح الوحيد ضد تعديل عمود واحد
 
 ```sql
--- 0002
+-- الحالة الحالية بعد 0024 (university اتشال و college_id للـ insert بس)
 revoke update on public.users from authenticated;
-grant update (name, nickname, university, academic_year, avatar_key)
+grant update (name, nickname, academic_year, avatar_key, last_file_id, last_seen_at)
   on public.users to authenticated;
 ```
 

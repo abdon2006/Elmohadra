@@ -1,11 +1,11 @@
 # قاعدة البيانات — المرجع الوحيد
 
-**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-12-07
+**المشروع:** `deerdvdzrrxqceovbkkj` (Elmohadra) · **آخر تحقق من الحي:** 2026-12-22
 
 الملف ده بيجاوب على سؤال واحد: **إيه الموجود فعلاً في الداتابيز دلوقتي، وليه؟**
 
-- `baseline.sql` — صورة طبق الأصل من الحي. لو الملف ده اختلف عن الحي، يبقى فيه drift ولازم يتصلح.
-- `../migrations/` — كل تعديل جديد بعد الـ baseline. مفيش تعديل بيتكتب في `baseline.sql`.
+- `baseline.sql` — صورة طبق الأصل من الحي وقت 2026-11-30 (بعد تنظيف `0001`–`0017`). مفيش أي تعديل بيتكتب فيه.
+- `../migrations/` — كل تعديل جديد بعد الـ baseline: `0018`–`0026` مطبّقين على الحي وفوق الـ baseline.
 - `../migrations/_archive/` — الـ 13 migration القديمة (`0001`–`0013`). **متحسبش مرجع** — فيها أوصاف غلط وقرارات اتراجعت عنها. سايبينها للأرشيف بس.
 - `../seed.sql` — محتوى المنهج. منفصل تماماً عن السكيما.
 
@@ -28,14 +28,16 @@
 
 | البند | العدد |
 |---|---|
-| جداول في `public` | 19 |
+| جداول في `public` | 20 |
 | policies | 20 |
-| indexes | 57 (32 مكتوبة + 25 تلقائية من الـ PK/UNIQUE) |
+| indexes | 59 |
 | views | 1 (`questions_public`) |
-| functions | 4 (3 دوال لعب + `rls_auto_enable` — platform) |
+| functions | 9 (4 دوال لعب · 3 دوال تقدم · `get_batch_leaderboard` · `rls_auto_enable` — platform) |
 | triggers | 0 |
 | enums | 0 |
 | sequences | 0 (كله `gen_random_uuid()`) |
+
+> آخر إضافة: `colleges` بقت مرجع للكلية (`users.college_id` + `colleges.is_active`)، `users.university` اتشال، و`battle_question_starts` و`users.rank_key` اتضافوا في `0018`–`0026`.
 
 ---
 
@@ -56,20 +58,23 @@
 | الدور | الجدول | الصلاحية |
 |---|---|---|
 | `anon` | `characters` | SELECT |
+| `anon` | `colleges` | SELECT (عشان فيتشر الساين اب تشتغل قبل اللوجين — `0024`) |
 | `authenticated` | كل الجداول ما عدا `questions` | SELECT |
-| `authenticated` | `users` | INSERT على 7 أعمدة: `id, name, nickname, email, university, academic_year, avatar_key` |
-| `authenticated` | `users` | UPDATE على 7 أعمدة: `name, nickname, university, academic_year, avatar_key, last_file_id, last_seen_at` |
+| `authenticated` | `users` | INSERT على 7 أعمدة: `id, name, nickname, email, academic_year, avatar_key, college_id` |
+| `authenticated` | `users` | UPDATE على 6 أعمدة: `name, nickname, academic_year, avatar_key, last_file_id, last_seen_at` |
 | `authenticated` | `questions_public` | SELECT |
 
 **مفيش INSERT/UPDATE/DELETE على أي جدول تاني — لأي دور.** كل الكتابة على جداول اللعب والسجلات والمتجر بتحصل من السيرفر (`service_role`) بس.
 
-الأعمدة المحجوبة عن العميل في `users`: `level, xp, total_battles, won_battles, defeat_battles, draw_battles, coins, status`. دي السيرفر بس اللي بيكتبها.
+الأعمدة المحجوبة عن العميل في `users`: `level, xp, total_battles, won_battles, defeat_battles, draw_battles, coins, rank_key, status` — دي السيرفر بس اللي بيكتبها. و`college_id` بيتكتب INSERT وقت التسجيل بس (مش في UPDATE).
+
+> دوال اللعب والترتيب (`answer_question`/`finish_battle`/`start_question`/`get_batch_leaderboard`) متاحة لـ `authenticated` بس، و`level_for_xp`/`rank_for_level`/`grant_xp` مقفولة تماماً عن العميل (`0022`).
 
 ### policies (20)
 
 | النوع | السياسات |
 |---|---|
-| قراءة محتوى (8) | `colleges` · `subjects` · `bosses` · `files` · `file_questions` · `store_categories` · `store_items` · `questions` (ميتة — شوف §4) |
+| قراءة محتوى (8) | `colleges` (anon + authenticated) · `subjects` · `bosses` · `files` · `file_questions` · `store_categories` · `store_items` · `questions` (ميتة — شوف §4) |
 | `characters` (1) | SELECT لـ `anon` + `authenticated`، `using (true)` |
 | `users` (2) | `Users manage own profile` (FOR ALL) + `users_select_own` (SELECT) — **مكررتان** |
 | لعب (4) | `battles` · `battle_answers` · `battle_rooms` · `boss_attempts` — كلها `FOR ALL` على صفوف صاحبها |
@@ -98,11 +103,12 @@
 
 | الدالة | المدخلات | بترجّع |
 |---|---|---|
-| `start_battle(p_file_id)` | ملف | `battle_id` |
+| `start_battle(p_file_id)` | ملف | `battle_id` (وبيكتب `users.last_file_id = p_file_id` — `0025`) |
+| `start_question(p_battle_id, p_question_id)` | المحاولة + السؤال | `void` (بيختم `battle_question_starts.started_at` — أول نداء بيكسب — `0019`) |
 | `answer_question(p_battle_id, p_question_id, p_chosen_key, p_time_taken)` | سؤال + اختيار | `is_correct`, `correct_key`, `time_taken` |
 | `finish_battle(p_battle_id)` | المحاولة | `correct_count`, `total_questions`, `passed`, `xp_performance`, `xp_earned`, `coins_earned` |
 
-**المسار:** `start_battle` → `answer_question` × عدد الأسئلة → `finish_battle`.
+**المسار:** `start_battle` → `start_question` لكل سؤال عند ظهوره → `answer_question` × عدد الأسئلة → `finish_battle`.
 
 ### ليه `answer_question` موجودة أصلاً
 
@@ -116,7 +122,21 @@
 - `finish_battle` بتاخد قفل `for update` — نداءين متزامنين لنفس المحاولة ما بيحصلوش.
 - النداء المتكرر آمن: `answer_question` بترجّع النتيجة المسجلة، و `finish_battle` بترجّع النتيجة القديمة من غير مكافأة زيادة.
 - الـ timeout مش بيتبعت من العميل: أي سؤال في الملف مالوش صف في `battle_answers`، `finish_battle` بتكتبه `chosen_answer = null` و `is_correct = false`.
-- `time_taken` جاي من العميل، بس `answer_question` بتحسب وقتها هي كمان من `answered_at` (`migrations/0015`) وبتستخدمه لو رقم العميل أقل بفارق أكبر من 5 ثواني.
+- `time_taken` جاي من العميل، بس `answer_question` بتحسب وقتها هي كمان من `battle_question_starts.started_at` (أول `start_question` — `0018`/`0019`/`0020`، والـ fallback `battle_answers.answered_at` ثم `battles.created_at`) وبتستخدم وقت السيرفر لو رقم العميل أقل بفارق أكبر من 5 ثواني.
+- `finish_battle` v3 (`0023`) بيحسب محاولات السولو في عدّادات اليوزر (`total_battles` +1، و`won_battles`/`defeat_battles` حسب `passed` ≥ 50%) وبيكتب XP من خلال `grant_xp` — مش بيكتب `users.xp` بنفسه.
+- `battle_question_starts` جدول عليه RLS بدون أي grants — الوصول ليه من الدوال بس.
+- `pg_cron` (`expire-stale-battles` كل 15 دقيقة) بيفشّ أي `in_progress` أقدم من ساعة.
+
+### الدوال المساعدة — الليفل والرانك والترتيب
+
+| الدالة | المدخلات | بترجّع | ملاحظات |
+|---|---|---|---|
+| `level_for_xp(p_xp)` | XP | الليفل | `floor((1 + sqrt(1 + 0.08 × xp)) / 2)` بحد أدنى 1 · المنحنى: تكلفة L→L+1 = `100×L`، والتراكمي لـ L = `50×L×(L−1)` (`0022`) |
+| `rank_for_level(p_level)` | الليفل | مفتاح الرانك | `beginner` L1–5 · `trainee` 6–10 · `skilled` 11–19 · `expert` 20–34 · `legend` 35–49 · `conqueror` 50+ |
+| `grant_xp(p_user_id, p_amount)` | يوزر + XP | `{xp, level, rank_key}` | المكان الوحيد اللي بيكتب `users.xp/level/rank_key` — `revoke` كامل عن العميل (`0022`) |
+| `get_batch_leaderboard(p_college_id, p_academic_year)` | الكلية + السنة | `jsonb` array | نفس الكلية والسنة، `status = 'active'`، الترتيب `xp desc, created_at asc`؛ بيرجّع `{rn, id, name, nickname, xp, level, rank_key}` بس (`0026`) — `security definer` ليتخطى RLS ويقرا أسماء الدفعة |
+
+`users.rank_key` اتضاف في `0022` وقيمته الافتراضية `beginner`، ومعاه باكفيل (update) لكل الصفوف القديمة من `level_for_xp`/`rank_for_level`.
 
 ### الأرقام المؤقتة
 
@@ -193,7 +213,7 @@ source_id   = files.id    (solo_*)
 | 2 | سياسة `users` مكررة | linter بيزعّق، والقراءة بتعدي على سياستين |
 | 3 | `UserStatus` في Dart: `active`/`banned` | الداتابيز `active`/`deleted`. و `fromJson` بيحوّل `deleted` لـ `active` **بصمت** |
 | 4 | `delete-account` مش موجودة | `status='deleted'` مفيش حاجة بتكتبه |
-| 5 | `users_public` view مش موجودة | الـ leaderboard محتاج يقرا أسماء ناس تانية، والـ policies بتمنع ده. لازم view بأعمدة آمنة — Phase 6 |
+| 5 | `users_public` view مش موجودة | لكن ترتيب الدفعة بيتحل دلوقتي بـ `get_batch_leaderboard` RPC (أعمدة آمنة) بدل view — لو احتجنا leaderboard عام لاحقاً نضيف view أو RPC تانية |
 | 6 | `subjects_id_sort_order_idx` اسمه مضلّل | فعلاً على `(academic_year, sort_order)`، مش `id` |
 | 7 | `docs/reference-rls-grants-policies.md` فيه معلومات غلط | §4.3، §4.4، §14 |
 | 8 | `TRUNCATE` موجود في الـ default privileges | مش خطر عملي — PostgREST مبيوفّرش TRUNCATE. تنظيف بس |
@@ -221,8 +241,17 @@ source_id   = files.id    (solo_*)
 | 15 | `battle_answers.answered_at` | `migrations/0015` | ✅ متشغّل 2026-12-07 |
 | 16 | `answer_question` v2 — تحقق من الوقت | `migrations/0016` | ✅ متشغّل 2026-12-07 |
 | 17 | `finish_battle` v2 — XP بالفرق + سلّم الكوينز | `migrations/0017` | ✅ متشغّل 2026-12-07 |
+| 18 | جدول `battle_question_starts` (RLS بدون grants) | `migrations/0018` | ✅ |
+| 19 | دالة `start_question` | `migrations/0019` | ✅ |
+| 20 | `answer_question` v3 — الوقت من `start_question` + fallback | `migrations/0020` | ✅ |
+| 21 | ملف تجربة ١٠ أسئلة (شابتر الخوارزميات) | `migrations/0021` | ✅ |
+| 22 | levels/ranks: `level_for_xp` · `rank_for_level` · `grant_xp` · `users.rank_key` + backfill | `migrations/0022` | ✅ |
+| 23 | `finish_battle` v3 — عدّادات السولو + `grant_xp` | `migrations/0023` | ✅ |
+| 24 | colleges: `is_active` · `users.college_id` not null FK · شيل `university` · قراءة anon · insert grant | `migrations/0024` | ✅ |
+| 25 | `start_battle` v2 — بيكتب `users.last_file_id` | `migrations/0025` | ✅ |
+| 26 | `get_batch_leaderboard` RPC — ترتيب الدفعة | `migrations/0026` | ✅ |
 
-الـ baseline اتحدّث بعدهم، فهو بيعكس الواقع الحالي. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
+الـ baseline ثابت على حالة `0017`؛ كل اللي بعده في `migrations/` وفوق الـ baseline. الملفات سايبين مكانهم كسجل لتاريخ التغيير.
 
 `0002` بيعمل `drop view` + `create view` بدل `create or replace` — لأن `CREATE OR REPLACE VIEW` بيسمح بزيادة أعمدة في الآخر بس، مش بحذفها. والـ `drop` بياخد الـ grants معاه، فبنعيد الـ `grant` بعده.
 
