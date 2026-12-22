@@ -14,7 +14,7 @@ abstract class AppTypography {
           fontSize: 42.sp,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.russoOne(
+      : GoogleFonts.bungee(
           fontSize: 42.sp,
           letterSpacing: -1.5,
           color: Theme.of(context).colorScheme.onSurface,
@@ -26,7 +26,7 @@ abstract class AppTypography {
           fontSize: 20.sp,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.russoOne(
+      : GoogleFonts.bungee(
           wordSpacing: -1,
           fontSize: 20.sp,
           color: Theme.of(context).colorScheme.onSurface,
@@ -37,7 +37,7 @@ abstract class AppTypography {
           fontSize: 16.sp,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.russoOne(
+      : GoogleFonts.bungee(
           wordSpacing: -1,
 
           fontSize: 16.sp,
@@ -52,7 +52,7 @@ abstract class AppTypography {
           height: 1.6,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.exo2(
+      : GoogleFonts.baloo2(
           fontSize: 14.sp,
           fontWeight: FontWeight.w400,
           height: 1.5,
@@ -66,7 +66,7 @@ abstract class AppTypography {
           height: 1.5,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.exo2(
+      : GoogleFonts.baloo2(
           fontSize: 12.sp,
           fontWeight: FontWeight.w400,
           color: Theme.of(context).colorScheme.onSurface,
@@ -78,7 +78,7 @@ abstract class AppTypography {
           fontWeight: FontWeight.w400,
           color: AppColors.darkTextMuted,
         )
-      : GoogleFonts.exo2(
+      : GoogleFonts.baloo2(
           fontSize: 12.sp,
           fontWeight: FontWeight.w400,
           color: AppColors.darkTextMuted,
@@ -91,7 +91,7 @@ abstract class AppTypography {
           height: 1.6,
           color: Theme.of(context).colorScheme.onSurface,
         )
-      : GoogleFonts.exo2(
+      : GoogleFonts.baloo2(
           fontSize: 18.sp,
           fontWeight: FontWeight.w600,
           height: 1.5,
@@ -99,28 +99,28 @@ abstract class AppTypography {
         );
 
   // ── Numbers & Game Labels (Russo One ثابت للكل) ────────────
-  static TextStyle gameLabel(BuildContext context) => GoogleFonts.russoOne(
+  static TextStyle gameLabel(BuildContext context) => GoogleFonts.bungee(
     fontSize: 10.sp,
     color: Theme.of(context).colorScheme.onSurface,
   );
 
-  static TextStyle username(BuildContext context) => GoogleFonts.russoOne(
+  static TextStyle username(BuildContext context) => GoogleFonts.bungee(
     fontSize: 12.sp,
     color: Theme.of(context).colorScheme.onSurface,
   );
 
-  static TextStyle statNumber(BuildContext context) => GoogleFonts.russoOne(
+  static TextStyle statNumber(BuildContext context) => GoogleFonts.bungee(
     fontSize: 24.sp,
     color: Theme.of(context).colorScheme.onSurface,
   );
 
   static TextStyle countdown(BuildContext context) =>
-      GoogleFonts.russoOne(fontSize: 48.sp, color: AppColors.accent);
+      GoogleFonts.bungee(fontSize: 48.sp, color: AppColors.accent);
 
   static TextStyle xpLabel(BuildContext context) =>
-      GoogleFonts.russoOne(fontSize: 14.sp, color: AppColors.accent);
+      GoogleFonts.bungee(fontSize: 14.sp, color: AppColors.accent);
 
-  static TextStyle screenSubtitle(BuildContext context) => GoogleFonts.russoOne(
+  static TextStyle screenSubtitle(BuildContext context) => GoogleFonts.bungee(
     fontSize: 10.sp,
     letterSpacing: 1.2,
     color: AppColors.accent,
