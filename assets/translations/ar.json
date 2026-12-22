@@ -99,9 +99,8 @@
     "step3": {
       "title": "كليتك إيه؟",
       "subtitle": "هنوصلك بطلاب من نفس كليتك",
-      "university_hint": "اسم الكلية",
-      "university_label": "الجامعة / الكلية",
-      "year_label": "في سة كام ؟"
+      "college_label": "اختار كليتك ",
+      "year_label": "في سنة كام ؟"
     },
     "step4": {
       "title": "اختار شخصيتك",
@@ -111,7 +110,7 @@
       "name": "الاسم",
       "nickname": "اسم الشهرة",
       "academic_year": "السنة الدراسية",
-      "university": "الجامعة"
+      "college": "الجامعة"
     }
   },
   "errors": {
