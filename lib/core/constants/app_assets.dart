@@ -14,6 +14,14 @@ abstract class AppAssets {
   static const String pvpEvent = 'assets/images/pvp_event.webp';
   static const String storeEvent = 'assets/images/store_event.jpg';
 
+  /// ===================== ranks ==============================
+  static const String rankBeginner = 'assets/images/rank_beginner.webp';
+  static const String rankTrainee = 'assets/images/rank_trainee.webp';
+  static const String rankSkilled = 'assets/images/rank_skilled.webp';
+  static const String rankExpert = 'assets/images/rank_expert.webp';
+  static const String rankLegend = 'assets/images/rank_legend.webp';
+  static const String rankConqueror = 'assets/images/rank_conqueror.webp';
+
   /// ===================== sounds ==============================
   static const String countdown = 'sound/countdown.ogg';
   static const String lose = 'sound/lose.ogg';

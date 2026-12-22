@@ -294,6 +294,29 @@
     "top3_title": "Top 3 in the batch",
     "error_title": "Something went wrong",
     "continue_empty": "Start your first file",
-    "win_sub": "win rate"
+    "win_sub": "win rate",
+    "stats": {
+      "title": "Your stats",
+      "ladder_title": "Rank ladder",
+      "you_are_here": "You're here",
+      "next_rank": "Next rank: {rank} at level {level}",
+      "max_rank": "Top rank reached — keep it up",
+      "numbers_title": "Your numbers",
+      "wins": "wins",
+      "losses": "losses",
+      "draws": "draws",
+      "batch_rank_value": "#{rank} of {total}",
+      "batch_rank_solo": "#{rank}",
+      "no_data": "No stats to show yet",
+      "no_data_sub": "Go back home and try again"
+    }
+  },
+  "ranks": {
+    "beginner": "Beginner",
+    "trainee": "Trainee",
+    "skilled": "Skilled",
+    "expert": "Expert",
+    "legend": "Legend",
+    "conqueror": "Conqueror"
   }
 }

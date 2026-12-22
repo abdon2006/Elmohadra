@@ -25,6 +25,7 @@ import 'package:elmohadra/features/chapters/presentation/screens/chapters_screen
 import 'package:elmohadra/features/files/presentation/screens/files_screen.dart';
 import 'package:elmohadra/features/home/presentation/bloc/home_bloc.dart';
 import 'package:elmohadra/features/home/presentation/screens/home_screen.dart';
+import 'package:elmohadra/features/home/presentation/screens/stats_screen.dart';
 import 'package:elmohadra/features/questions/domain/usecases/get_file_questions_usecase.dart';
 import 'package:elmohadra/features/subjects/presentation/screens/subjects_screen.dart';
 import 'package:elmohadra/features/user/presentation/screens/profile_screen.dart';
@@ -145,6 +146,15 @@ GoRouter appRouter(AuthNotifier authNotifier) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.stats,
+        name: AppRoutes.stats,
+        pageBuilder: (context, state) => buildPageTransition(
+          context: context,
+          state: state,
+          child: const StatsScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.signin,

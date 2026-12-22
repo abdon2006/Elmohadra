@@ -55,6 +55,27 @@ class HomeUserEntity extends Equatable {
     this.academicYear = 1,
   }) : lastFileId = null;
 
+  /// الـ XP المطلوب توصل للمستوى الجاي (`100 × L` لكل ليفل، نفس منحنى السيرفر).
+  int get xpTarget => 50 * (level + 1) * level;
+
+  /// تقدّم المستوى الحالي من 0 لـ 1.
+  double get xpProgress {
+    if (xpTarget <= 0) return 0;
+    return (xp / xpTarget).clamp(0.0, 1.0);
+  }
+
+  /// الـ XP الباقي للمستوى الجاي.
+  int get xpRemaining {
+    final remaining = xpTarget - xp;
+    if (remaining < 0) return 0;
+    if (remaining > xpTarget) return xpTarget;
+    return remaining;
+  }
+
+  /// نسبة الفوز = الفوز / إجمالي المعارك (0 لو مفيش معارك).
+  int get winRatePercent =>
+      totalBattles > 0 ? wonBattles * 100 ~/ totalBattles : 0;
+
   @override
   List<Object?> get props => [
     id,

@@ -293,6 +293,29 @@
     "top3_title": "أوائل الدفعة",
     "error_title": "حدث خطأ",
     "continue_empty": "ابدأ أول معركة",
-    "win_sub": "نسبة الفوز"
+    "win_sub": "نسبة الفوز",
+    "stats": {
+      "title": "إحصائياتك",
+      "ladder_title": "سلّم الرانكات",
+      "you_are_here": "أنت هنا",
+      "next_rank": "الرانك الجاي: {rank} عند المستوى {level}",
+      "max_rank": "وصلت لأعلى رانك — حافظ عليه",
+      "numbers_title": "أرقامك",
+      "wins": "فوز",
+      "losses": "خسارة",
+      "draws": "تعادل",
+      "batch_rank_value": "#{rank} من {total}",
+      "batch_rank_solo": "#{rank}",
+      "no_data": "مفيش بيانات للعرض دلوقتي",
+      "no_data_sub": "ارجع للرئيسية وحاول تاني"
+    }
+  },
+  "ranks": {
+    "beginner": "مبتدئ",
+    "trainee": "متمرن",
+    "skilled": "محترف",
+    "expert": "خبير",
+    "legend": "أسطورة",
+    "conqueror": "قاهر"
   }
 }

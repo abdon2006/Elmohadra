@@ -90,6 +90,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       ownRank: ownRank,
       topThree: topThree,
       lastFile: lastFile,
+      // الـ RPC الحالية بترجع كل الدفعة، فـ الطول = إجمالي الدفعة.
+      batchTotal: entries.length,
     );
   }
 
