@@ -19,5 +19,5 @@ class HomeLastFileEntity extends Equatable {
   });
 
   @override
-  List<Object?> get props => [subjectTitle, questionCount];
+  List<Object?> get props => [subjectTitle, questionCount, subjectId];
 }

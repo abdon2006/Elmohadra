@@ -42,7 +42,7 @@ class HomeUserEntity extends Equatable {
     this.name = '',
     this.nickname = '',
     this.avatarImageUrl = '',
-    this.level = 1,
+    this.level = 0,
     this.xp = 0,
     this.coins = 0,
     this.totalBattles = 1,
