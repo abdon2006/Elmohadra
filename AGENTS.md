@@ -210,7 +210,7 @@ lib/
 - [x] **Phase 0** — مشروع Flutter كامل: Router + DI (get_it/injectable) + Supabase client + easy_localization + ScreenUtil + Theme + LocaleCubit + Bottom Nav/FAB + Failures.
 - [x] **Phase 1 (Database)** — 13 migration (`0001` → `0013`): schema + grants + RLS + indexes + `sort_order` + `user_file_progress` + `bosses.kind` + seed. **ناقص:** Postman Collection.
 - [x] **Phase 2** — Auth كامل (إيميل + Google + Reset/New password)، Splash/Router + MainShell (BottomNav + FAB)، Profile مبدئي، Characters.
-- [🟡] **Phase 3 — Core Loop** — الشاشات: المواد → الشابترز → الملفات (Loading/Error/Empty + retry + refresh بعد الرجوع + l10n). **ناقص:** شاشة الأسئلة، تسجيل المحاولة، XP على السيرفر، شاشة النتيجة.
+- [🟡] **Phase 3 — Core Loop** — الشاشات: المواد → الشابترز → الملفات (Loading/Error/Empty + retry + refresh بعد الرجوع + l10n) + شاشة **الإحصائيات** (`/stats` من `HomeCache`). **ناقص:** شاشة الأسئلة، تسجيل المحاولة، XP على السيرفر، شاشة النتيجة.
 - [ ] **Phase 4 → 7** — ما بدأوش.
 
 **⚠️ نقطة التوقف الحالية:** نهاية "عرض المحتوى" — الخطوة الجاية **Questions** (domain → data → presentation).

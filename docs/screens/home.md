@@ -63,7 +63,7 @@ Status: implemented (domain + data + presentation + cache). Last updated: 2026-1
 | اليوزر | `users` where `id = userId` | `name, nickname, level, xp, coins, total_battles, won_battles, defeat_battles, draw_battles, rank_key, college_id, academic_year, avatar_key, last_file_id` |
 | الأفاتار | `characters` where `key = avatar_key` | `image_url` |
 | الكلية | `colleges` where `id = college_id` | `name` |
-| ترتيب الدفعة + أنا | RPC `get_batch_leaderboard(p_college_id, p_academic_year)` | نفس الكلية + السنة، `status='active'`، `xp desc` ثم `created_at asc`؛ بناخد صف `id = user.id` → `ownRank.rn`، وأول 3 → `topThree` |
+| ترتيب الدفعة + أنا | RPC `get_batch_leaderboard(p_college_id, p_academic_year)` | نفس الكلية + السنة، `status='active'`، `xp desc` ثم `created_at asc`؛ بناخد صف `id = user.id` → `ownRank.rn`، وأول 3 → `topThree`، وطول النتيجة → `batchTotal` |
 | XP bar | `users.xp` / `users.level` | target = `50 × L × (L+1)` (نفس منحنى `level_for_xp` على السيرفر) |
 | نسبة الفوز | `users.won_battles` / `total_battles` | `won * 100 ~/ total` وإلا 0 |
 | «كمّل» | `users.last_file_id` → `files` → `file_questions` → `questions_public.subject_id` → `subjects` | `subjectTitle` من `subjects.title`، `questionCount` = عدد أسئلة الملف، `subjectId` للـ navigation |
@@ -91,6 +91,7 @@ Status: implemented (domain + data + presentation + cache). Last updated: 2026-1
 - **"كمّل مراجعتك" — removed.**
 - **"كمّل من حيث وقفت" — kept**, with `users.last_file_id`, written by `start_battle`.
 - **Stats:** battles + batch rank + win % (3 items).
+- **Stats screen:** عنوان «احصائياتك» + `LevelCard` + `StatRow` بيفتحوا `/stats` (راوت root بره الـ Shell — مفيش Bottom Nav). الشاشة بتقرأ من `HomeCache` على طول؛ التفاصيل في `docs/screens/stats.md`.
 - **Notification bell** — icon only, no action for now (`onNotificationTap` is empty + TODO).
 - **Events carousel** — auto-sliding PageView of images; static now, real events page later.
 - **Ranks** (6): مبتدئ L1–5 · متمرن L6–10 · محترف L11–19 · خبير L20–34 · أسطورة L35–49 · قاهر L50+.
