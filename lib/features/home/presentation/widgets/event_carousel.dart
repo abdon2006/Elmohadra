@@ -10,7 +10,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class EventCarousel extends StatefulWidget {
-  const EventCarousel({super.key});
+  final VoidCallback? onTap;
+
+  const EventCarousel({super.key, this.onTap});
 
   @override
   State<EventCarousel> createState() => _EventCarouselState();
@@ -22,6 +24,8 @@ class _EventCarouselState extends State<EventCarousel> {
     AppAssets.boosEvent,
     AppAssets.pvpEvent,
     AppAssets.storeEvent,
+    AppAssets.aiEvent,
+    AppAssets.launchEvent,
   ];
   Timer? _timer;
 
@@ -77,17 +81,21 @@ class _EventCarouselState extends State<EventCarousel> {
                       child: Opacity(opacity: opacity, child: child),
                     );
                   },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.md.r),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.md.r),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onTap,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md.r),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.md.r),
 
-                      child: Image.asset(
-                        eventImages[i],
-                        width: double.infinity,
-                        fit: BoxFit.cover,
+                        child: Image.asset(
+                          eventImages[i],
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),

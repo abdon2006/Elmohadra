@@ -309,6 +309,13 @@
       "batch_rank_solo": "#{rank}",
       "no_data": "No stats to show yet",
       "no_data_sub": "Go back home and try again"
+    },
+    "events": {
+      "title": "Coming soon to ElMohadra",
+      "more": "More on the way",
+      "coming_soon": "Coming soon",
+      "available": "Available now",
+      "open": "Open"
     }
   },
   "ranks": {

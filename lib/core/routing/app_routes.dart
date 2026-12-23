@@ -14,4 +14,5 @@ class AppRoutes {
   static const String files = '/subjects/:subjectId/chapters/:chapterId/files';
   static const String soloBattle = '/solo-battle/:fileId';
   static const String stats = '/stats';
+  static const String events = '/events';
 }

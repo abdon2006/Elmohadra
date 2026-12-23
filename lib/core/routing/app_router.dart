@@ -24,6 +24,7 @@ import 'package:elmohadra/features/battle/solo/presentation/screens/solo_battle_
 import 'package:elmohadra/features/chapters/presentation/screens/chapters_screen.dart';
 import 'package:elmohadra/features/files/presentation/screens/files_screen.dart';
 import 'package:elmohadra/features/home/presentation/bloc/home_bloc.dart';
+import 'package:elmohadra/features/home/presentation/screens/events_screen.dart';
 import 'package:elmohadra/features/home/presentation/screens/home_screen.dart';
 import 'package:elmohadra/features/home/presentation/screens/stats_screen.dart';
 import 'package:elmohadra/features/questions/domain/usecases/get_file_questions_usecase.dart';
@@ -154,6 +155,15 @@ GoRouter appRouter(AuthNotifier authNotifier) {
           context: context,
           state: state,
           child: const StatsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.events,
+        name: AppRoutes.events,
+        pageBuilder: (context, state) => buildPageTransition(
+          context: context,
+          state: state,
+          child: const EventsScreen(),
         ),
       ),
       GoRoute(

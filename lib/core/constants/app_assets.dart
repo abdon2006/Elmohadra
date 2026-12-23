@@ -10,9 +10,11 @@ abstract class AppAssets {
   static const String normalChapterCard = 'assets/images/book.webp';
 
   /// ===================== events ==============================
-  static const String boosEvent = 'assets/images/boss_event.webp';
-  static const String pvpEvent = 'assets/images/pvp_event.webp';
-  static const String storeEvent = 'assets/images/store_event.jpg';
+  static const String boosEvent = 'assets/images/event_boss.webp';
+  static const String pvpEvent = 'assets/images/event_pvp.webp';
+  static const String storeEvent = 'assets/images/event_store.webp';
+  static const String aiEvent = 'assets/images/event_ai.webp';
+  static const String launchEvent = 'assets/images/event_launch.webp';
 
   /// ===================== ranks ==============================
   static const String rankBeginner = 'assets/images/rank_beginner.webp';
