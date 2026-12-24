@@ -4,8 +4,8 @@ import 'package:elmohadra/core/theme/app_typography.dart';
 import 'package:elmohadra/core/widgets/app_animated_entry.dart';
 import 'package:elmohadra/features/home/presentation/constants/events.dart';
 import 'package:elmohadra/features/home/presentation/widgets/events/event_card.dart';
-import 'package:elmohadra/features/home/presentation/widgets/events/event_header.dart';
 import 'package:elmohadra/features/home/presentation/widgets/events/event_hero.dart';
+import 'package:elmohadra/features/home/presentation/widgets/page_sub_screen_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -37,7 +37,7 @@ class _EventsScreenState extends State<EventsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const EventHeader(),
+              PageSubScreenHeader(title: 'home.events.title'.tr()),
               SizedBox(height: AppSpacing.md.h),
               AppAnimatedEntry(child: EventHero(event: hero)),
               SizedBox(height: AppSpacing.lg.h),

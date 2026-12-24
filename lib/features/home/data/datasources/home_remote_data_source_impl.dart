@@ -77,7 +77,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         break;
       }
     }
-    final topThree = entries.take(3).toList();
 
     // 4. الملف الأخير (إن كان موجوده في users.last_file_id).
     HomeLastFileEntity? lastFile;
@@ -88,10 +87,8 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     return HomeDataEntity(
       user: user,
       ownRank: ownRank,
-      topThree: topThree,
       lastFile: lastFile,
-      // الـ RPC الحالية بترجع كل الدفعة، فـ الطول = إجمالي الدفعة.
-      batchTotal: entries.length,
+      leaderboard: entries,
     );
   }
 

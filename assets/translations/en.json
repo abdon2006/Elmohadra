@@ -316,6 +316,29 @@
       "coming_soon": "Coming soon",
       "available": "Available now",
       "open": "Open"
+    },
+    "leaderboard": {
+      "title": "Batch",
+      "rest_title": "The rest of the batch",
+      "you": "You",
+      "you_are_top": "You are #1 in the batch",
+      "remaining_xp": "{xp} XP behind #{rank}",
+      "empty_title": "No students in the batch yet",
+      "empty_sub": "They will show up here once someone joins",
+      "rules_title": "Ranking rules",
+      "rules_xp_title": "Highest XP first",
+      "rules_xp_sub": "Sorted from highest XP to lowest.",
+      "rules_tie_title": "Ties",
+      "rules_tie_sub": "If XP is equal, the older account ranks higher.",
+      "rules_active_title": "Active students only",
+      "rules_active_sub": "Only active accounts appear on the board.",
+      "rules_scope_title": "Batch scope",
+      "rules_scope_sub": "Ranking is among students of the same college and academic year.",
+      "list_rank": "Rank",
+      "list_xp": "XP",
+      "list_level": "Level",
+      "list_tier": "Tier",
+      "close": "Done"
     }
   },
   "ranks": {

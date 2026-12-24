@@ -7,29 +7,27 @@ import 'package:equatable/equatable.dart';
 class HomeDataEntity extends Equatable {
   final HomeUserEntity user;
   final BatchEntryEntity? ownRank;
-  final List<BatchEntryEntity> topThree;
+  final List<BatchEntryEntity> leaderboard;
   final HomeLastFileEntity? lastFile;
 
-  /// إجمالي عدد طلاب الدفعة (نفس الكلية + السنة) — بييجي من طول نتيجة
-  /// `get_batch_leaderboard` الحالية لحد ما الـ RPC يرجّع `total` مع pagination.
-  final int batchTotal;
+  int get leaderboardTotal => leaderboard.length;
+
+  List<BatchEntryEntity> get topThree => leaderboard.take(3).toList();
 
   const HomeDataEntity({
     required this.user,
+    required this.leaderboard,
     this.ownRank,
-    this.topThree = const [],
     this.lastFile,
-    this.batchTotal = 0,
   });
 
   const HomeDataEntity.dummy({
     this.user = const HomeUserEntity.dummy(),
     this.ownRank,
-    this.topThree = const [],
     this.lastFile,
-    this.batchTotal = 0,
+    this.leaderboard = const [],
   });
 
   @override
-  List<Object?> get props => [user, ownRank, topThree, lastFile, batchTotal];
+  List<Object?> get props => [user, ownRank, lastFile, leaderboard];
 }

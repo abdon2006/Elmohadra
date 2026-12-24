@@ -315,6 +315,29 @@
       "coming_soon": "قريبًا",
       "available": "متاح الآن",
       "open": "افتح"
+    },
+    "leaderboard": {
+      "title": "الدفعة",
+      "rest_title": "باقي الدفعة",
+      "you": "أنت",
+      "you_are_top": "أنت الأول في الدفعة",
+      "remaining_xp": "فاضلك {xp} XP للـ #{rank}",
+      "empty_title": "مفيش طلاب في الدفعة لسه",
+      "empty_sub": "أول ما حد ينضم للدفعة هيظهر هنا",
+      "rules_title": "قواعد الترتيب",
+      "rules_xp_title": "الأعلى XP أول",
+      "rules_xp_sub": "الترتيب من أعلى XP لأقل XP.",
+      "rules_tie_title": "التعادل",
+      "rules_tie_sub": "لو اتعادلتم في XP، الأقدم في تسجيل الحساب يسبق.",
+      "rules_active_title": "الطلاب النشطين بس",
+      "rules_active_sub": "الحسابات النشطة هي اللي بتظهر في الترتيب.",
+      "rules_scope_title": "نطاق الدفعة",
+      "rules_scope_sub": "الترتيب بين طلاب نفس الكلية ونفس السنة الدراسية.",
+      "list_rank": "الترتيب",
+      "list_xp": "الخبرة",
+      "list_level": "المستوى",
+      "list_tier": "الرتبة",
+      "close": "تمام"
     }
   },
   "ranks": {

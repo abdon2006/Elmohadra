@@ -92,7 +92,6 @@ Widget _buildHome({required HomeStates state}) {
       icon: HugeIcons.strokeRoundedRssError,
       title: AppErrorTitleMapper.toKey(state.failure).tr(),
     ),
-    // TODO : don't forger to handle the notification tap
     HomeLoaded() => HomeContent(
       homeData: state.homeData,
       onNotificationTap: () {},

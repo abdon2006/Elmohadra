@@ -106,11 +106,11 @@ class HomeContent extends StatelessWidget {
                 AppSectionTitle(
                   onTapTitle: 'ترتيب الدفعة',
                   title: 'home.top3_title'.tr(),
-                  onTap: () {},
+                  onTap: () => context.push(AppRoutes.leaderBoard),
                 ),
                 TopThreeBlock(
                   topThree: homeData.topThree,
-                  ownRank: homeData.ownRank ?? null,
+                  ownRank: homeData.ownRank,
                 ),
               ],
             ),

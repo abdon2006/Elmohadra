@@ -10,6 +10,8 @@ class BatchEntryEntity extends Equatable {
   final int xp;
   final int level;
   final String rankKey;
+  final String? avatarUrl;
+  final String avatarKey;
 
   const BatchEntryEntity({
     required this.rn,
@@ -19,6 +21,8 @@ class BatchEntryEntity extends Equatable {
     required this.xp,
     required this.level,
     required this.rankKey,
+    required this.avatarUrl,
+    required this.avatarKey,
   });
 
   const BatchEntryEntity.dummy({
@@ -29,8 +33,20 @@ class BatchEntryEntity extends Equatable {
     this.xp = 0,
     this.level = 1,
     this.rankKey = '',
+    this.avatarKey = '',
+    this.avatarUrl = '',
   });
 
   @override
-  List<Object?> get props => [rn, id, name, nickname, xp, level, rankKey];
+  List<Object?> get props => [
+    rn,
+    id,
+    name,
+    nickname,
+    xp,
+    level,
+    rankKey,
+    avatarKey,
+    avatarUrl,
+  ];
 }

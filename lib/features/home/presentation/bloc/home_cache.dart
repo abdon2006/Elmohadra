@@ -11,12 +11,10 @@ class HomeCache {
   void write(String userId, HomeDataEntity homeDataEntity) {
     _data = homeDataEntity;
     _userId = userId;
-    print('=========== data Cached =================');
   }
 
   void clear() {
     _data = null;
     _userId = null;
-    print('=========== data cleared =================');
   }
 }
